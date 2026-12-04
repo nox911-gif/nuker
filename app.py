@@ -1,15 +1,15 @@
 import asyncio
-import os
-from typing import Optional
+from typing import Any, Dict, List, Optional
 
-import discord
-from discord.ext import commands
+import aiohttp
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
-app = FastAPI(title="Discord Guild Manager")
+API_BASE = "https://discord.com/api/v10"
+
+app = FastAPI(title="NOX NUKER")
 
 app.add_middleware(
     CORSMiddleware,
@@ -18,103 +18,57 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-intents = discord.Intents.default()
-intents.guilds = True
-intents.members = True
 
-bot = commands.Bot(command_prefix="!", intents=intents)
-bot_task: Optional[asyncio.Task] = None
-active_job: Optional[asyncio.Task] = None
+class GuildQuery(BaseModel):
+    token: str
 
 
-class TargetGuildRequest(BaseModel):
-    guild_id: int
-    confirm_guild_name: str
-    channel_prefix: str = "channel"
-    channel_count: int = 0
-    role_name: str = ""
-    role_count: int = 0
-    delete_channels: bool = False
-    delete_roles: bool = False
+class NukerRequest(BaseModel):
+    token: str
+    guild_id: str
+    delete_all_channels: bool = False
+    create_count: int = 0
+    channel_name: str = "nox-nuker"
+    channel_type: int = 0
+    rename_channels: bool = False
+    new_channel_name: str = ""
+    rename_roles: bool = False
+    new_role_name: str = ""
 
 
-async def _validate_guild(guild_id: int, confirm_name: str) -> discord.Guild:
-    if not bot.is_ready():
-        raise HTTPException(status_code=400, detail="البوت غير متصل بعد.")
-    guild = bot.get_guild(guild_id)
-    if guild is None:
-        raise HTTPException(status_code=404, detail="السيرفر غير موجود أو البوت ليس عضواً فيه.")
-    if guild.name != confirm_name:
-        raise HTTPException(status_code=400, detail="اسم السيرفر لا يطابق التأكيد.")
-    return guild
-
-
-async def _run_guild_operations(guild: discord.Guild, req: TargetGuildRequest) -> dict:
-    summary = {
-        "deleted_channels": 0,
-        "deleted_roles": 0,
-        "created_channels": 0,
-        "created_roles": 0,
+def _auth_headers(token: str) -> Dict[str, str]:
+    clean = token.strip()
+    if not clean:
+        raise HTTPException(status_code=400, detail="التوكن مطلوب.")
+    header_token = clean if clean.startswith(("Bot ", "Bearer ")) else f"Bot {clean}"
+    return {
+        "Authorization": header_token,
+        "Content-Type": "application/json",
     }
 
-    if req.delete_channels:
-        for ch in list(guild.channels):
-            try:
-                await ch.delete()
-                summary["deleted_channels"] += 1
-                await asyncio.sleep(0.35)
-            except discord.HTTPException:
+
+async def _discord_req(
+    session: aiohttp.ClientSession,
+    method: str,
+    path: str,
+    headers: Dict[str, str],
+    payload: Optional[Dict[str, Any]] = None,
+) -> Any:
+    url = f"{API_BASE}{path}"
+    for _ in range(4):
+        async with session.request(method, url, headers=headers, json=payload) as resp:
+            if resp.status == 429:
+                data = await resp.json(content_type=None)
+                retry_after = float(data.get("retry_after", 1.0))
+                await asyncio.sleep(min(retry_after, 10.0))
                 continue
-
-    if req.delete_roles:
-        bot_member = guild.me
-        for role in list(guild.roles):
-            if role.is_default() or role.managed:
-                continue
-            if bot_member and role >= bot_member.top_role:
-                continue
-            try:
-                await role.delete()
-                summary["deleted_roles"] += 1
-                await asyncio.sleep(0.35)
-            except discord.HTTPException:
-                continue
-
-    for i in range(max(0, min(req.channel_count, 50))):
-        try:
-            await guild.create_text_channel(f"{req.channel_prefix}-{i + 1}")
-            summary["created_channels"] += 1
-            await asyncio.sleep(0.35)
-        except discord.HTTPException:
-            continue
-
-    if req.role_name.strip():
-        for i in range(max(0, min(req.role_count, 50))):
-            try:
-                name = req.role_name.strip() if req.role_count == 1 else f"{req.role_name.strip()}-{i + 1}"
-                await guild.create_role(name=name)
-                summary["created_roles"] += 1
-                await asyncio.sleep(0.35)
-            except discord.HTTPException:
-                continue
-
-    return summary
-
-
-@app.on_event("startup")
-async def on_startup():
-    global bot_task
-    token = os.getenv("DISCORD_BOT_TOKEN", "").strip()
-    if token:
-        bot_task = asyncio.create_task(bot.start(token))
-
-
-@app.on_event("shutdown")
-async def on_shutdown():
-    if not bot.is_closed():
-        await bot.close()
-    if bot_task:
-        bot_task.cancel()
+            if resp.status == 204:
+                return None
+            text = await resp.text()
+            if resp.status >= 400:
+                raise RuntimeError(f"Discord {resp.status}: {text}")
+            return await resp.json(content_type=None) if text else None
+    raise RuntimeError("تجاوز حد إعادة المحاولة بسبب Rate Limit.")
 
 
 @app.get("/")
@@ -122,22 +76,114 @@ def serve_ui():
     return FileResponse("public/index.html")
 
 
-@app.get("/status")
-def status():
+@app.post("/api/guilds")
+async def list_guilds(body: GuildQuery):
+    headers = _auth_headers(body.token)
+    async with aiohttp.ClientSession() as session:
+        try:
+            guilds: List[Dict[str, Any]] = await _discord_req(
+                session, "GET", "/users/@me/guilds", headers
+            )
+        except RuntimeError as exc:
+            raise HTTPException(status_code=401, detail=str(exc))
     return {
-        "ready": bot.is_ready(),
-        "user": str(bot.user) if bot.user else None,
-        "guilds": [{"id": g.id, "name": g.name} for g in bot.guilds],
+        "guilds": [
+            {
+                "id": str(g["id"]),
+                "name": g.get("name", ""),
+                "permissions": str(g.get("permissions", "0")),
+            }
+            for g in (guilds or [])
+        ]
     }
 
 
-@app.post("/execute")
-async def execute_action(req: TargetGuildRequest):
-    global active_job
-    if active_job and not active_job.done():
-        raise HTTPException(status_code=409, detail="توجد عملية جارية بالفعل.")
+@app.post("/api/run")
+async def run_nox_nuker(req: NukerRequest):
+    headers = _auth_headers(req.token)
+    gid = req.guild_id.strip()
+    if not gid:
+        raise HTTPException(status_code=400, detail="معرف السيرفر Guild ID مطلوب.")
 
-    guild = await _validate_guild(req.guild_id, req.confirm_guild_name)
-    active_job = asyncio.create_task(_run_guild_operations(guild, req))
-    result = await active_job
-    return {"status": "completed", "guild_id": guild.id, "summary": result}
+    report = {
+        "deleted_channels": 0,
+        "created_channels": 0,
+        "renamed_channels": 0,
+        "renamed_roles": 0,
+        "errors": [],
+    }
+
+    async with aiohttp.ClientSession() as session:
+        if req.delete_all_channels:
+            try:
+                channels = await _discord_req(session, "GET", f"/guilds/{gid}/channels", headers)
+                for ch in channels or []:
+                    try:
+                        await _discord_req(session, "DELETE", f"/channels/{ch['id']}", headers)
+                        report["deleted_channels"] += 1
+                        await asyncio.sleep(0.25)
+                    except Exception as exc:
+                        report["errors"].append(f"حذف روم {ch.get('id')}: {exc}")
+            except Exception as exc:
+                report["errors"].append(f"جلب الرومات للحذف: {exc}")
+
+        if req.create_count > 0:
+            base_name = req.channel_name.strip() or "nox-nuker"
+            for i in range(min(req.create_count, 100)):
+                name = base_name if req.create_count == 1 else f"{base_name}-{i + 1}"
+                try:
+                    await _discord_req(
+                        session,
+                        "POST",
+                        f"/guilds/{gid}/channels",
+                        headers,
+                        {"name": name, "type": req.channel_type},
+                    )
+                    report["created_channels"] += 1
+                    await asyncio.sleep(0.25)
+                except Exception as exc:
+                    report["errors"].append(f"إنشاء روم {name}: {exc}")
+
+        if req.rename_channels and req.new_channel_name.strip():
+            target_name = req.new_channel_name.strip()
+            try:
+                channels = await _discord_req(session, "GET", f"/guilds/{gid}/channels", headers)
+                for ch in channels or []:
+                    try:
+                        await _discord_req(
+                            session,
+                            "PATCH",
+                            f"/channels/{ch['id']}",
+                            headers,
+                            {"name": target_name},
+                        )
+                        report["renamed_channels"] += 1
+                        await asyncio.sleep(0.3)
+                    except Exception as exc:
+                        report["errors"].append(f"تغيير اسم روم {ch.get('id')}: {exc}")
+            except Exception as exc:
+                report["errors"].append(f"جلب الرومات لتغيير الأسماء: {exc}")
+
+        if req.rename_roles and req.new_role_name.strip():
+            target_role_name = req.new_role_name.strip()
+            try:
+                roles = await _discord_req(session, "GET", f"/guilds/{gid}/roles", headers)
+                for role in roles or []:
+                    if role.get("name") == "@everyone" or role.get("managed"):
+                        continue
+                    try:
+                        await _discord_req(
+                            session,
+                            "PATCH",
+                            f"/guilds/{gid}/roles/{role['id']}",
+                            headers,
+                            {"name": target_role_name},
+                        )
+                        report["renamed_roles"] += 1
+                        await asyncio.sleep(0.3)
+                    except Exception as exc:
+                        report["errors"].append(f"تغيير اسم رتبة {role.get('id')}: {exc}")
+            except Exception as exc:
+                report["errors"].append(f"جلب الرتب لتغيير الأسماء: {exc}")
+
+    return {"tool": "NOX NUKER", "guild_id": gid, "report": report}
