@@ -1,799 +1,146 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0a0a0a">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>NOX</title>
-<style>
-  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-
-  :root{
-    --bg:#0a0a0a;--bg2:#141414;--bg3:#1c1c1c;--bg4:#262626;
-    --border:#2e2e2e;
-    --purple:#7c3aed;--purple-h:#8b5cf6;--purple-b:#a855f7;
-    --red:#b91c1c;--red-h:#dc2626;
-    --green:#15803d;--green-h:#16a34a;
-    --text:#d0d0d0;--text-dim:#888;--text-bright:#fff;--text-muted:#666;
-    --radius:6px;
-  }
-
-  body{
-    font-family:-apple-system,'Tahoma','Segoe UI',sans-serif;
-    background:var(--bg);color:var(--text);
-    min-height:100vh;line-height:1.6;
-    padding:
-      max(16px, env(safe-area-inset-top))
-      max(16px, env(safe-area-inset-right))
-      max(16px, env(safe-area-inset-bottom))
-      max(16px, env(safe-area-inset-left));
-    overflow-x:hidden;
-  }
-
-  .container{max-width:900px;margin:0 auto;width:100%}
-
-  h1{
-    font-size:clamp(22px,5vw,28px);
-    font-weight:700;color:var(--text-bright);
-    margin-bottom:4px;text-align:center;
-  }
-  .sub{
-    text-align:center;color:var(--text-dim);
-    font-size:clamp(12px,3vw,13px);margin-bottom:6px;
-  }
-  .desc{
-    text-align:center;color:var(--text-muted);
-    font-size:clamp(11px,2.8vw,12px);
-    margin-bottom:20px;padding:8px 12px;
-    background:var(--bg2);border:1px solid var(--border);
-    border-radius:var(--radius);line-height:1.5;
-  }
-  .desc b{color:var(--purple-b)}
-
-  .card{
-    background:var(--bg2);border:1px solid var(--border);
-    border-radius:var(--radius);
-    padding:clamp(12px,3vw,16px);margin-bottom:14px;
-  }
-  h2{
-    font-size:clamp(13px,3vw,14px);font-weight:700;
-    color:var(--text-bright);
-    margin-bottom:12px;padding-bottom:8px;
-    border-bottom:1px solid var(--border);
-  }
-  label{
-    display:block;color:#aaa;
-    font-size:clamp(11px,2.8vw,12px);
-    margin-bottom:6px;
-  }
-  input,select,textarea{
-    width:100%;padding:10px 12px;
-    background:var(--bg3);color:var(--text);
-    border:1px solid var(--border);border-radius:var(--radius);
-    font-family:inherit;
-    font-size:max(14px,clamp(13px,3.5vw,14px));
-    margin-bottom:10px;
-    -webkit-appearance:none;appearance:none;
-  }
-  input:focus,select:focus,textarea:focus{
-    outline:none;border-color:var(--purple);
-  }
-  input.error{border-color:#f87171}
-  textarea{resize:vertical;min-height:70px}
-
-  button{
-    background:var(--purple);color:#fff;border:none;
-    padding:10px 18px;border-radius:var(--radius);
-    font-family:inherit;
-    font-size:max(14px,clamp(13px,3.5vw,14px));
-    font-weight:600;cursor:pointer;
-    transition:background .15s;
-    min-height:44px;
-    touch-action:manipulation;
-  }
-  button:hover:not(:disabled){background:var(--purple-h)}
-  button:disabled{background:#333;color:#666;cursor:not-allowed}
-  button.danger{background:var(--red)}
-  button.danger:hover:not(:disabled){background:var(--red-h)}
-  button.green{background:var(--green)}
-  button.green:hover:not(:disabled){background:var(--green-h)}
-  button.ghost{background:var(--bg3);border:1px solid var(--border);color:#ccc}
-  button.ghost:hover:not(:disabled){background:var(--bg4)}
-  button.stop{
-    background:#991b1b;color:#fff;
-    width:100%;padding:12px;
-    font-size:clamp(13px,3.5vw,14px);
-    margin:0 0 14px 0;
-  }
-  button.stop:hover:not(:disabled){background:var(--red-h)}
-  button.stop:disabled{background:#555;color:#aaa}
-
-  .server-item{
-    background:var(--bg3);padding:12px 14px;
-    border-radius:var(--radius);margin-bottom:6px;
-    cursor:pointer;border:1px solid transparent;
-    display:flex;justify-content:space-between;
-    align-items:center;gap:8px;
-    min-height:56px;
-    transition:border-color .15s;
-  }
-  .server-item:hover{border-color:var(--border)}
-  .server-item.active{border-color:var(--purple)}
-  .server-item > div{flex:1;min-width:0}
-  .server-name{
-    font-weight:600;font-size:clamp(12px,3.2vw,13px);
-    color:var(--text-bright);word-break:break-word;
-  }
-  .server-id{
-    color:var(--text-muted);font-size:10px;
-    font-family:monospace;direction:ltr;
-    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-  }
-
-  .channel-list{
-    display:grid;
-    grid-template-columns:repeat(auto-fill,minmax(140px,1fr));
-    gap:6px;margin-top:10px;
-  }
-  .channel-item{
-    background:var(--bg3);padding:6px 8px;
-    border-radius:4px;font-size:11px;
-    color:#aaa;font-family:monospace;direction:ltr;
-    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-  }
-  .channel-type{
-    display:inline-block;padding:0 5px;
-    border-radius:3px;background:var(--bg4);
-    color:var(--text-dim);font-size:9px;margin-right:4px;
-  }
-
-  .progress{
-    height:4px;background:var(--bg3);
-    border-radius:2px;overflow:hidden;margin:10px 0;
-  }
-  .progress-bar{
-    height:100%;background:var(--purple);
-    width:0%;transition:width .15s;
-  }
-  .stats{
-    display:grid;grid-template-columns:repeat(3,1fr);
-    gap:8px;margin:8px 0;padding:8px;
-    background:var(--bg);border-radius:var(--radius);
-  }
-  .stats div{display:flex;flex-direction:column;align-items:center}
-  .stats b{font-size:clamp(14px,4vw,16px)}
-  .stats .ok b{color:#4ade80}
-  .stats .err b{color:#f87171}
-  .stats .rem b{color:var(--purple-b)}
-
-  .log{
-    background:#000;border:1px solid var(--bg3);
-    border-radius:4px;padding:10px;
-    font-family:'Courier New',monospace;
-    font-size:11px;max-height:200px;overflow-y:auto;
-    direction:ltr;text-align:left;color:var(--text-dim);
-    word-break:break-all;
-  }
-  .log-line{margin-bottom:2px}
-  .log-line.ok{color:#4ade80}
-  .log-line.err{color:#f87171}
-  .log-line.info{color:var(--purple-b)}
-
-  .hidden{display:none!important}
-
-  .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
-  .row input{flex:1;margin-bottom:0;min-width:80px}
-  .row button{white-space:nowrap}
-
-  .file-input{position:relative;overflow:hidden;display:inline-block}
-  .file-input input[type=file]{position:absolute;left:-9999px}
-  .file-label{
-    padding:10px 16px;
-    background:var(--bg3);border:1px solid var(--border);
-    border-radius:var(--radius);cursor:pointer;
-    font-size:clamp(11px,3vw,12px);color:#ccc;
-    min-height:44px;
-    display:inline-flex;align-items:center;
-  }
-  .file-label:hover{background:var(--bg4)}
-  .file-name{
-    color:var(--text-dim);font-size:11px;
-    direction:ltr;flex:1;min-width:0;
-    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-  }
-
-  .hint{
-    color:var(--text-muted);
-    font-size:clamp(10px,2.8vw,11px);
-    margin-bottom:12px;line-height:1.5;
-  }
-  .hint code{
-    background:var(--bg3);padding:1px 5px;
-    border-radius:3px;color:var(--purple-b);
-    font-size:.9em;
-  }
-  .status{font-size:clamp(11px,3vw,12px);color:var(--text-dim)}
-  .confirm-hint{
-    color:#f87171;font-size:11px;
-    margin-top:4px;display:none;
-  }
-
-  .grid-2{
-    display:grid;
-    grid-template-columns:1fr;
-    gap:8px;
-  }
-
-  @media (max-width: 479px) {
-    body{padding:12px}
-    .container{max-width:100%}
-    .channel-list{grid-template-columns:1fr}
-    .row{gap:4px}
-    .row button{padding:10px 14px;font-size:13px}
-    button{min-height:44px}
-    h1{font-size:20px}
-  }
-
-  @media (min-width: 480px) and (max-width: 767px) {
-    .container{max-width:680px}
-    .grid-2{grid-template-columns:1fr 1fr}
-    .channel-list{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
-  }
-
-  @media (min-width: 768px) and (max-width: 1023px) {
-    .container{max-width:860px}
-    .grid-2{grid-template-columns:1fr 1fr}
-    .channel-list{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
-    body{padding:24px}
-  }
-
-  @media (min-width: 1024px) {
-    .container{max-width:960px}
-    .grid-2{grid-template-columns:1fr 1fr}
-    .channel-list{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
-    body{padding:28px}
-  }
-
-  @media (min-width: 900px) and (orientation: landscape) {
-    .container{max-width:1100px}
-  }
-
-  html, body{overflow-x:hidden}
-  ::-webkit-scrollbar{width:6px;height:6px}
-  ::-webkit-scrollbar-track{background:var(--bg)}
-  ::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
-  ::-webkit-scrollbar-thumb:hover{background:var(--bg4)}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>لوحة إدارة السيرفر</title>
+  <style>
+    :root {
+      --bg: #0c0e14;
+      --panel: #141824;
+      --border: #252c3d;
+      --text: #e6ebf5;
+      --muted: #8b95ad;
+      --accent: #38bdf8;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      padding: 24px;
+    }
+    .wrap {
+      max-width: 720px;
+      margin: 0 auto;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+    }
+    h1 { margin: 0 0 16px; font-size: 1.25rem; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 6px; }
+    input[type="text"], input[type="number"] {
+      width: 100%;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+    }
+    .checks { display: flex; gap: 20px; margin: 14px 0; }
+    .checks label { display: flex; align-items: center; gap: 8px; color: var(--text); cursor: pointer; }
+    button {
+      padding: 10px 18px;
+      border: 0;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #071018;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    pre {
+      margin-top: 16px;
+      padding: 12px;
+      border-radius: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      overflow-x: auto;
+      font-size: 0.85rem;
+    }
+  </style>
 </head>
 <body>
-<div class="container">
+  <div class="wrap">
+    <h1>إدارة رومات ورولز سيرفر دسكورد</h1>
 
-  <h1>NOX</h1>
-  <div class="sub">Discord Server Tool</div>
-  <div class="desc">
-    أداة <b>إدارة</b> لسيرفرك: حذف، إنشاء، بث، رفع. تعمل على السيرفرات التي تملكها فقط.
-  </div>
-
-  <div class="card" id="tokenCard">
-    <h2>التوكن</h2>
-    <label>Bot Token</label>
     <div class="row">
-      <input type="password" id="tokenInput" placeholder="MTIz..." autocomplete="off" autocapitalize="off" spellcheck="false">
-      <button onclick="connect()" id="connectBtn">اتصال</button>
-    </div>
-    <div id="tokenStatus" class="status" style="margin-top:6px"></div>
-  </div>
-
-  <div class="card hidden" id="serversCard">
-    <h2>السيرفرات</h2>
-    <div id="serversList"></div>
-  </div>
-
-  <div class="card hidden" id="serverPanel">
-    <h2 id="serverTitle">السيرفر</h2>
-    <div id="channelsList"></div>
-  </div>
-
-  <button class="stop hidden" id="stopBtn" onclick="stopAll()">■ إيقاف العملية</button>
-
-  <div class="hidden" id="actionsPanel">
-
-    <div class="card">
-      <h2>حذف كل الرومات</h2>
-      <label>اكتب <b style="color:#f87171">123</b> للتأكيد</label>
-      <div class="row">
-        <input type="text" id="confirmCode" placeholder="123" maxlength="3" inputmode="numeric" autocomplete="off">
-        <button class="danger" id="deleteBtn" onclick="deleteAll()">حذف</button>
-      </div>
-      <div class="confirm-hint" id="confirmHint">اكتب 123 للتأكيد</div>
-    </div>
-
-    <div class="card">
-      <h2>إنشاء رومات</h2>
-      <div class="grid-2" style="margin-bottom:6px">
-        <div>
-          <label>اسم القناة</label>
-          <input type="text" id="createName" value="nox" placeholder="nox">
-        </div>
-        <div>
-          <label>الرسالة في كل روم</label>
-          <input type="text" id="createMsg" value="by nox" placeholder="by nox">
-        </div>
-      </div>
-      <div class="row" style="margin-bottom:6px">
-        <input type="number" id="createCount" value="5" min="1" max="500" style="max-width:100px">
-        <select id="createType" style="max-width:120px;margin-bottom:0">
-          <option value="0">نص</option>
-          <option value="2">صوت</option>
-          <option value="4">فئة</option>
-        </select>
-        <button id="createBtn" onclick="createChannels()">إنشاء</button>
-      </div>
-      <div class="hint">كل روم: <code id="previewName">nox</code>-N + وصف/رسالة: <code id="previewMsg">by nox</code></div>
-    </div>
-
-    <div class="card">
-      <h2>إعادة تسمية الرومات</h2>
-      <div class="row">
-        <input type="text" id="renameName" value="nox" placeholder="nox">
-        <button id="renameBtn" onclick="renameChannels()">إعادة تسمية</button>
-      </div>
-      <div class="hint">كل روم: <code>nox</code>-N + وصف <code>by nox</code></div>
-    </div>
-
-    <div class="card">
-      <h2>بث رسالة (5 مرات لكل روم نصي)</h2>
-      <textarea id="broadcastText" placeholder="النص الذي سيُرسل 5 مرات..."></textarea>
-      <div class="row">
-        <button id="broadcastBtn" onclick="broadcast()">إرسال</button>
-      </div>
-      <div class="hint">5 نسخ لكل روم، فاصل 500ms</div>
-    </div>
-
-    <div class="card">
-      <h2>رفع MP3 (لكل روم نصي)</h2>
-      <div class="row" style="margin-bottom:6px">
-        <label class="file-input">
-          <input type="file" id="mp3Input" accept="audio/mpeg,audio/*,.mp3" onchange="updateFileLabel()">
-          <span class="file-label">اختر ملف</span>
-        </label>
-        <span class="file-name" id="mp3Name">لم يُختر</span>
-      </div>
-      <div class="row">
-        <input type="text" id="mp3Message" placeholder="نص مع الملف" value="by nox">
-        <button class="green" id="mp3Btn" onclick="uploadMp3()">رفع</button>
-      </div>
-      <div class="hint">الحد الأقصى: 25MB</div>
-    </div>
-
-    <div class="card">
-      <h2>التقدم</h2>
-      <div class="progress"><div class="progress-bar" id="progressBar"></div></div>
-      <div class="stats">
-        <div class="ok">نجح <b id="statOk">0</b></div>
-        <div class="err">فشل <b id="statErr">0</b></div>
-        <div class="rem">متبقي <b id="statRem">0</b></div>
-      </div>
-      <div class="log" id="log"></div>
-    </div>
-
-  </div>
-
-</div>
-
-<script>
-const API = "/api";
-let TOKEN = null;
-let GUILDS = [];
-let SELECTED = null;
-const RATE_DELAY = 250;
-const CONFIRM_CODE = "123";
-
-let STOP = false;
-let STOP_TIMER = null;
-
-function allBtns() {
-  return ["deleteBtn","createBtn","broadcastBtn","mp3Btn","renameBtn"].map(id => document.getElementById(id));
-}
-
-function setBusy(busy) {
-  STOP = false;
-  if (STOP_TIMER) { clearTimeout(STOP_TIMER); STOP_TIMER = null; }
-
-  const stopBtn = document.getElementById("stopBtn");
-  stopBtn.classList.toggle("hidden", !busy);
-  stopBtn.disabled = false;
-  stopBtn.textContent = "■ إيقاف العملية";
-
-  allBtns().forEach(b => { if (b) b.disabled = busy; });
-  document.getElementById("connectBtn").disabled = busy;
-}
-
-function stopAll() {
-  if (STOP) return;
-
-  STOP = true;
-  const stopBtn = document.getElementById("stopBtn");
-  stopBtn.disabled = true;
-  stopBtn.textContent = "جاري الإيقاف...";
-  log("⏸ طلب إيقاف — سيتوقف بعد الطلب الحالي", "err");
-
-  // احتياطي: إذا لم تُستدعى checkStop خلال 5 ثوانٍ
-  STOP_TIMER = setTimeout(() => {
-    if (STOP) {
-      log("⚠ لم يتوقف تلقائياً — إعادة تعيين الحالة", "err");
-      setBusy(false);
-      progress(0);
-    }
-  }, 5000);
-}
-
-function checkStop() {
-  if (STOP) {
-    log("⏹ أُوقفت العملية", "err");
-    progress(0);
-    setBusy(false);
-    return true;
-  }
-  return false;
-}
-
-function setStats(ok, err, rem) {
-  document.getElementById("statOk").textContent = ok;
-  document.getElementById("statErr").textContent = err;
-  document.getElementById("statRem").textContent = rem;
-}
-
-function log(msg, type = "info") {
-  const box = document.getElementById("log");
-  const line = document.createElement("div");
-  line.className = "log-line " + type;
-  line.textContent = msg;
-  box.appendChild(line);
-  box.scrollTop = box.scrollHeight;
-}
-
-function progress(pct) {
-  document.getElementById("progressBar").style.width = pct + "%";
-}
-
-function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
-
-async function api(method, path, body = null, retries = 3) {
-  const opts = {
-    method,
-    headers: { "Authorization": "Bot " + TOKEN, "Content-Type": "application/json" }
-  };
-  if (body) opts.body = JSON.stringify(body);
-
-  try {
-    const r = await fetch(API + path, opts);
-    if (r.status === 204) return {};
-    if (r.status === 429) {
-      const retry = parseFloat(r.headers.get("Retry-After") || "1");
-      log(`rate limit — انتظار ${retry.toFixed(1)}s`, "info");
-      await sleep(retry * 1000);
-      if (retries > 0) return api(method, path, body, retries - 1);
-      throw new Error("rate limit");
-    }
-    if (!r.ok) {
-      const err = await r.json().catch(() => ({message: r.statusText}));
-      if (r.status === 403 || r.status === 404) throw new Error(err.message || r.status);
-      if (r.status >= 500 && retries > 0) {
-        await sleep(600);
-        return api(method, path, body, retries - 1);
-      }
-      throw new Error(err.message || r.status);
-    }
-    return r.json();
-  } catch (e) {
-    if (retries > 0 && e.message !== "rate limit") {
-      await sleep(400);
-      return api(method, path, body, retries - 1);
-    }
-    throw e;
-  }
-}
-
-async function connect() {
-  const t = document.getElementById("tokenInput").value.trim();
-  if (!t) { document.getElementById("tokenStatus").textContent = "أدخل التوكن"; return; }
-  const status = document.getElementById("tokenStatus");
-  status.textContent = "اتصال...";
-  status.style.color = "#888";
-  try {
-    TOKEN = t;
-    const me = await api("GET", "/users/@me");
-    status.style.color = "#4ade80";
-    status.textContent = "متصل: " + me.username;
-    await loadServers();
-    document.getElementById("tokenCard").classList.add("hidden");
-    document.getElementById("serversCard").classList.remove("hidden");
-  } catch (e) {
-    TOKEN = null;
-    status.style.color = "#f87171";
-    status.textContent = "فشل: " + e.message;
-    document.getElementById("connectBtn").disabled = false;
-  }
-}
-
-async function loadServers() {
-  GUILDS = await api("GET", "/users/@me/guilds");
-  const list = document.getElementById("serversList");
-  list.innerHTML = "";
-  if (!GUILDS.length) {
-    list.innerHTML = '<div class="status">لا سيرفرات</div>';
-    return;
-  }
-  GUILDS.forEach(g => {
-    const el = document.createElement("div");
-    el.className = "server-item";
-    el.innerHTML = `
       <div>
-        <div class="server-name">${g.name}${g.owner ? ' <span style="color:#a855f7;font-size:10px">(مالك)</span>' : ''}</div>
-        <div class="server-id">${g.id}</div>
+        <label for="guildId">Guild ID</label>
+        <input id="guildId" type="text" placeholder="123456789012345678" />
       </div>
-      <button class="ghost">اختيار</button>
-    `;
-    el.onclick = () => selectServer(g, el);
-    list.appendChild(el);
-  });
-}
-
-async function selectServer(guild, el) {
-  SELECTED = guild;
-  document.querySelectorAll(".server-item").forEach(e => e.classList.remove("active"));
-  if (el) el.classList.add("active");
-  document.getElementById("serverPanel").classList.remove("hidden");
-  document.getElementById("actionsPanel").classList.remove("hidden");
-  document.getElementById("serverTitle").textContent = guild.name;
-  document.getElementById("confirmCode").value = "";
-  document.getElementById("confirmCode").classList.remove("error");
-  document.getElementById("confirmHint").style.display = "none";
-  await loadChannels();
-  document.getElementById("serverPanel").scrollIntoView({behavior: "smooth", block: "start"});
-}
-
-async function loadChannels() {
-  const list = document.getElementById("channelsList");
-  list.innerHTML = '<div class="status">تحميل...</div>';
-  try {
-    const chans = await api("GET", `/guilds/${SELECTED.id}/channels`);
-    list.innerHTML = `
-      <div class="status" style="margin-bottom:8px">${chans.length} روم</div>
-      <div class="channel-list">
-        ${chans.map(c => {
-          const t = {0: "نص", 2: "صوت", 4: "فئة"}[c.type] || c.type;
-          return `<div class="channel-item"><span class="channel-type">${t}</span>${c.name}</div>`;
-        }).join("")}
+      <div>
+        <label for="guildName">تأكيد اسم السيرفر بالضبط</label>
+        <input id="guildName" type="text" placeholder="اسم السيرفر" />
       </div>
-    `;
-  } catch (e) {
-    list.innerHTML = `<div class="status" style="color:#f87171">${e.message}</div>`;
-  }
-}
+    </div>
 
-function updateFileLabel() {
-  const f = document.getElementById("mp3Input").files[0];
-  document.getElementById("mp3Name").textContent =
-    f ? `${f.name} (${(f.size/1024/1024).toFixed(2)}MB)` : "لم يُختر";
-}
+    <div class="row">
+      <div>
+        <label for="channelPrefix">بادئة الرومات الجديدة</label>
+        <input id="channelPrefix" type="text" value="room" />
+      </div>
+      <div>
+        <label for="channelCount">عدد الرومات الجديدة (0 - 50)</label>
+        <input id="channelCount" type="number" min="0" max="50" value="0" />
+      </div>
+    </div>
 
-// ===== حذف =====
-async function deleteAll() {
-  const input = document.getElementById("confirmCode");
-  const hint = document.getElementById("confirmHint");
-  const code = input.value.trim();
+    <div class="row">
+      <div>
+        <label for="roleName">اسم الرول الجديد</label>
+        <input id="roleName" type="text" placeholder="مثال: Member" />
+      </div>
+      <div>
+        <label for="roleCount">عدد الرولات الجديدة (0 - 50)</label>
+        <input id="roleCount" type="number" min="0" max="50" value="0" />
+      </div>
+    </div>
 
-  if (code !== CONFIRM_CODE) {
-    input.classList.add("error");
-    hint.style.display = "block";
-    input.focus();
-    return;
-  }
-  input.classList.remove("error");
-  hint.style.display = "none";
+    <div class="checks">
+      <label><input id="delChannels" type="checkbox" /> حذف الرومات الحالية</label>
+      <label><input id="delRoles" type="checkbox" /> حذف الرولات القابلة للإدارة</label>
+    </div>
 
-  setBusy(true);
-  setStats(0, 0, 0);
-  try {
-    const chans = await api("GET", `/guilds/${SELECTED.id}/channels`);
-    if (!chans.length) return;
+    <button id="runBtn" onclick="runAction()">تنفيذ العملية</button>
+    <pre id="out">بانتظار التنفيذ...</pre>
+  </div>
 
-    log(`حذف ${chans.length} روم...`, "info");
-    let done = 0, failed = 0;
-    const total = chans.length;
-    for (let i = 0; i < total; i++) {
-      if (checkStop()) return;
+  <script>
+    async function runAction() {
+      const btn = document.getElementById("runBtn");
+      const out = document.getElementById("out");
+      btn.disabled = true;
+      out.textContent = "جاري التنفيذ...";
+
+      const payload = {
+        guild_id: Number(document.getElementById("guildId").value.trim()),
+        confirm_guild_name: document.getElementById("guildName").value.trim(),
+        channel_prefix: document.getElementById("channelPrefix").value.trim() || "room",
+        channel_count: Number(document.getElementById("channelCount").value || 0),
+        role_name: document.getElementById("roleName").value,
+        role_count: Number(document.getElementById("roleCount").value || 0),
+        delete_channels: document.getElementById("delChannels").checked,
+        delete_roles: document.getElementById("delRoles").checked
+      };
+
       try {
-        await api("DELETE", `/channels/${chans[i].id}`);
-        log(`[-] ${chans[i].name}`, "ok"); done++;
-      } catch (e) {
-        log(`[!] ${chans[i].name}: ${e.message}`, "err"); failed++;
-      }
-      setStats(done, failed, total - i - 1);
-      progress(Math.round(((i+1)/total)*100));
-      await sleep(RATE_DELAY);
-    }
-    log(`تم: ${done} حذف، ${failed} فشل`, "ok");
-    await loadChannels();
-  } finally {
-    progress(0);
-    setBusy(false);
-  }
-}
-
-// ===== إنشاء =====
-async function createChannels() {
-  const count = parseInt(document.getElementById("createCount").value);
-  const type = parseInt(document.getElementById("createType").value);
-  const nameBase = document.getElementById("createName").value.trim() || "nox";
-  const msg = document.getElementById("createMsg").value.trim() || "by nox";
-
-  if (!count || count < 1 || count > 500) { alert("عدد غير صحيح"); return; }
-
-  setBusy(true);
-  setStats(0, 0, 0);
-  try {
-    log(`إنشاء ${count} روم — الاسم: ${nameBase}-N — الرسالة: ${msg}`, "info");
-    let done = 0, failed = 0;
-    for (let i = 1; i <= count; i++) {
-      if (checkStop()) return;
-      const name = `${nameBase}-${i}`;
-      try {
-        const ch = await api("POST", `/guilds/${SELECTED.id}/channels`, {name, type});
-        log(`[+] ${name}`, "ok"); done++;
-        if (type === 0 && ch && ch.id) {
-          try { await api("PATCH", `/channels/${ch.id}`, {topic: msg}); } catch (_) {}
-          try { await api("POST", `/channels/${ch.id}/messages`, {content: msg}); } catch (_) {}
-        }
-      } catch (e) { log(`[!] ${name}: ${e.message}`, "err"); failed++; }
-      setStats(done, failed, count - i);
-      progress(Math.round((i/count)*100));
-      await sleep(RATE_DELAY);
-    }
-    log(`تم: ${done} إنشاء، ${failed} فشل`, "ok");
-    await loadChannels();
-  } finally {
-    progress(0);
-    setBusy(false);
-  }
-}
-
-// ===== إعادة تسمية =====
-async function renameChannels() {
-  const nameBase = document.getElementById("renameName").value.trim() || "nox";
-  setBusy(true);
-  setStats(0, 0, 0);
-  try {
-    const chans = await api("GET", `/guilds/${SELECTED.id}/channels`);
-    if (!chans.length) return;
-
-    log(`إعادة تسمية ${chans.length} روم إلى ${nameBase}-N`, "info");
-    let done = 0, failed = 0;
-    for (let i = 0; i < chans.length; i++) {
-      if (checkStop()) return;
-      const c = chans[i];
-      const newName = `${nameBase}-${i+1}`;
-      try {
-        const payload = {name: newName};
-        if (c.type === 0) payload.topic = "by nox";
-        await api("PATCH", `/channels/${c.id}`, payload);
-        log(`[~] ${c.name} → ${newName}`, "ok"); done++;
-      } catch (e) { log(`[!] ${c.name}: ${e.message}`, "err"); failed++; }
-      setStats(done, failed, chans.length - i - 1);
-      progress(Math.round(((i+1)/chans.length)*100));
-      await sleep(RATE_DELAY);
-    }
-    log(`تم: ${done} تسمية، ${failed} فشل`, "ok");
-    await loadChannels();
-  } finally {
-    progress(0);
-    setBusy(false);
-  }
-}
-
-// ===== بث =====
-async function broadcast() {
-  const text = document.getElementById("broadcastText").value.trim();
-  if (!text) { alert("اكتب النص"); return; }
-
-  setBusy(true);
-  setStats(0, 0, 0);
-  try {
-    const chans = await api("GET", `/guilds/${SELECTED.id}/channels`);
-    const textChans = chans.filter(c => c.type === 0);
-    if (!textChans.length) { alert("لا رومات نصية"); return; }
-
-    const total = textChans.length * 5;
-    log(`بث ${textChans.length} روم × 5 = ${total} رسالة`, "info");
-    let done = 0, failed = 0;
-    let processed = 0;
-    for (let i = 0; i < textChans.length; i++) {
-      if (checkStop()) return;
-      const c = textChans[i];
-      for (let n = 1; n <= 5; n++) {
-        if (checkStop()) return;
-        try {
-          await api("POST", `/channels/${c.id}/messages`, {content: text});
-          done++;
-        } catch (e) { failed++; }
-        processed++;
-        setStats(done, failed, total - processed);
-        progress(Math.round((processed/total)*100));
-        await sleep(500);
-      }
-      log(`[✓] ${c.name}`, "ok");
-    }
-    log(`تم: ${done} إرسال، ${failed} فشل`, "ok");
-  } finally {
-    progress(0);
-    setBusy(false);
-  }
-}
-
-// ===== رفع MP3 =====
-async function uploadMp3() {
-  const f = document.getElementById("mp3Input").files[0];
-  if (!f) { alert("اختر ملف"); return; }
-  if (f.size > 25 * 1024 * 1024) { alert("الحد 25MB"); return; }
-
-  setBusy(true);
-  setStats(0, 0, 0);
-  try {
-    const msg = document.getElementById("mp3Message").value.trim() || "by nox";
-    const chans = await api("GET", `/guilds/${SELECTED.id}/channels`);
-    const textChans = chans.filter(c => c.type === 0);
-    if (!textChans.length) { alert("لا رومات نصية"); return; }
-
-    log(`رفع ${f.name} إلى ${textChans.length} روم`, "info");
-    let done = 0, failed = 0;
-    for (let i = 0; i < textChans.length; i++) {
-      if (checkStop()) return;
-      const c = textChans[i];
-      try {
-        const fd = new FormData();
-        fd.append("payload_json", JSON.stringify({content: msg}));
-        fd.append("files[0]", f, f.name);
-        const r = await fetch(API + `/channels/${c.id}/messages`, {
+        const res = await fetch("/execute", {
           method: "POST",
-          headers: { "Authorization": "Bot " + TOKEN },
-          body: fd
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
         });
-        if (!r.ok) throw new Error(r.status);
-        log(`[+] ${c.name}`, "ok"); done++;
-      } catch (e) { log(`[!] ${c.name}: ${e.message}`, "err"); failed++; }
-      setStats(done, failed, textChans.length - i - 1);
-      progress(Math.round(((i+1)/textChans.length)*100));
-      await sleep(600);
+        const data = await res.json();
+        out.textContent = JSON.stringify(data, null, 2);
+      } catch (err) {
+        out.textContent = "خطأ في الاتصال: " + err.message;
+      } finally {
+        btn.disabled = false;
+      }
     }
-    log(`تم: ${done} رفع، ${failed} فشل`, "ok");
-  } finally {
-    progress(0);
-    setBusy(false);
-  }
-}
-
-// ===== أحداث =====
-document.getElementById("tokenInput").addEventListener("keypress", e => {
-  if (e.key === "Enter") connect();
-});
-document.getElementById("confirmCode").addEventListener("keypress", e => {
-  if (e.key === "Enter") deleteAll();
-});
-document.getElementById("confirmCode").addEventListener("input", e => {
-  e.target.classList.remove("error");
-  document.getElementById("confirmHint").style.display = "none";
-});
-
-document.getElementById("createName").addEventListener("input", e => {
-  document.getElementById("previewName").textContent = e.target.value.trim() || "nox";
-});
-document.getElementById("createMsg").addEventListener("input", e => {
-  document.getElementById("previewMsg").textContent = e.target.value.trim() || "by nox";
-});
-</script>
+  </script>
 </body>
 </html>
