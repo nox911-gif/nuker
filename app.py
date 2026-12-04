@@ -1,105 +1,143 @@
-#!/usr/bin/env python3
-"""CORS proxy for Discord API. Works locally and on Vercel."""
+import asyncio
 import os
-import time
-from pathlib import Path
+from typing import Optional
 
-import requests
-from flask import Flask, request, Response, send_from_directory
+import discord
+from discord.ext import commands
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from pydantic import BaseModel
 
-app = Flask(__name__)
-DISCORD = "https://discord.com/api/v10"
-ALLOWED = ["GET", "POST", "PATCH", "DELETE", "OPTIONS"]
-BASE_DIR = Path(__file__).parent
-PUBLIC_DIR = BASE_DIR / "public"
+app = FastAPI(title="Discord Guild Manager")
 
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
-@app.after_request
-def cors(resp):
-    resp.headers["Access-Control-Allow-Origin"] = "*"
-    resp.headers["Access-Control-Allow-Headers"] = "Authorization, Content-Type"
-    resp.headers["Access-Control-Allow-Methods"] = "GET, POST, PATCH, DELETE, OPTIONS"
-    return resp
+intents = discord.Intents.default()
+intents.guilds = True
+intents.members = True
 
-
-# ===== Static file (local dev only; Vercel serves from public/) =====
-@app.route("/")
-def index():
-    if (PUBLIC_DIR / "index.html").exists():
-        return send_from_directory(PUBLIC_DIR, "index.html")
-    return {"error": "index.html not found in public/"}, 404
+bot = commands.Bot(command_prefix="!", intents=intents)
+bot_task: Optional[asyncio.Task] = None
+active_job: Optional[asyncio.Task] = None
 
 
-# ===== Discord API proxy =====
-@app.route("/api/<path:path>", methods=ALLOWED)
-def proxy(path):
-    if request.method == "OPTIONS":
-        return "", 204
+class TargetGuildRequest(BaseModel):
+    guild_id: int
+    confirm_guild_name: str
+    channel_prefix: str = "channel"
+    channel_count: int = 0
+    role_name: str = ""
+    role_count: int = 0
+    delete_channels: bool = False
+    delete_roles: bool = False
 
-    url = f"{DISCORD}/{path}"
-    r = None
 
-    # Multipart (file upload)
-    if request.content_type and "multipart" in request.content_type:
-        files = {}
-        data = {}
-        for key, val in request.files.items():
-            files[key] = (val.filename, val.stream, val.content_type)
-        for key in request.form:
-            data[key] = request.form[key]
+async def _validate_guild(guild_id: int, confirm_name: str) -> discord.Guild:
+    if not bot.is_ready():
+        raise HTTPException(status_code=400, detail="البوت غير متصل بعد.")
+    guild = bot.get_guild(guild_id)
+    if guild is None:
+        raise HTTPException(status_code=404, detail="السيرفر غير موجود أو البوت ليس عضواً فيه.")
+    if guild.name != confirm_name:
+        raise HTTPException(status_code=400, detail="اسم السيرفر لا يطابق التأكيد.")
+    return guild
 
-        headers = {}
-        auth = request.headers.get("Authorization", "")
-        if auth:
-            headers["Authorization"] = auth
 
-        for attempt in range(3):
+async def _run_guild_operations(guild: discord.Guild, req: TargetGuildRequest) -> dict:
+    summary = {
+        "deleted_channels": 0,
+        "deleted_roles": 0,
+        "created_channels": 0,
+        "created_roles": 0,
+    }
+
+    if req.delete_channels:
+        for ch in list(guild.channels):
             try:
-                r = requests.post(url, headers=headers, files=files,
-                                  data=data, timeout=25)
-                break
-            except requests.RequestException as e:
-                if attempt == 2:
-                    return {"error": str(e)}, 502
-                time.sleep(1)
-    else:
-        headers = {"Content-Type": "application/json"}
-        auth = request.headers.get("Authorization", "")
-        if auth:
-            headers["Authorization"] = auth
+                await ch.delete()
+                summary["deleted_channels"] += 1
+                await asyncio.sleep(0.35)
+            except discord.HTTPException:
+                continue
 
-        for attempt in range(3):
+    if req.delete_roles:
+        bot_member = guild.me
+        for role in list(guild.roles):
+            if role.is_default() or role.managed:
+                continue
+            if bot_member and role >= bot_member.top_role:
+                continue
             try:
-                r = requests.request(
-                    request.method, url, headers=headers,
-                    data=request.get_data() or None,
-                    params=request.args, timeout=20,
-                )
-                break
-            except requests.RequestException as e:
-                if attempt == 2:
-                    return {"error": str(e)}, 502
-                time.sleep(0.5)
+                await role.delete()
+                summary["deleted_roles"] += 1
+                await asyncio.sleep(0.35)
+            except discord.HTTPException:
+                continue
 
-    if r is None:
-        return {"error": "no response"}, 502
+    for i in range(max(0, min(req.channel_count, 50))):
+        try:
+            await guild.create_text_channel(f"{req.channel_prefix}-{i + 1}")
+            summary["created_channels"] += 1
+            await asyncio.sleep(0.35)
+        except discord.HTTPException:
+            continue
 
-    # Pass rate-limit headers
-    if r.status_code == 429:
-        retry = r.headers.get("Retry-After", "2")
-        resp = Response(r.content, status=429, content_type="application/json")
-        resp.headers["Retry-After"] = retry
-        return resp
+    if req.role_name.strip():
+        for i in range(max(0, min(req.role_count, 50))):
+            try:
+                name = req.role_name.strip() if req.role_count == 1 else f"{req.role_name.strip()}-{i + 1}"
+                await guild.create_role(name=name)
+                summary["created_roles"] += 1
+                await asyncio.sleep(0.35)
+            except discord.HTTPException:
+                continue
 
-    return Response(
-        r.content,
-        status=r.status_code,
-        content_type=r.headers.get("Content-Type", "application/json"),
-    )
+    return summary
 
 
-# Local dev only — Vercel imports `app` directly
-if __name__ == "__main__":
-    port = int(os.environ.get("PORT", 5001))
-    print(f"NOX proxy — http://127.0.0.1:{port}")
-    app.run(host="0.0.0.0", port=port, debug=False, threaded=True)
+@app.on_event("startup")
+async def on_startup():
+    global bot_task
+    token = os.getenv("DISCORD_BOT_TOKEN", "").strip()
+    if token:
+        bot_task = asyncio.create_task(bot.start(token))
+
+
+@app.on_event("shutdown")
+async def on_shutdown():
+    if not bot.is_closed():
+        await bot.close()
+    if bot_task:
+        bot_task.cancel()
+
+
+@app.get("/")
+def serve_ui():
+    return FileResponse("public/index.html")
+
+
+@app.get("/status")
+def status():
+    return {
+        "ready": bot.is_ready(),
+        "user": str(bot.user) if bot.user else None,
+        "guilds": [{"id": g.id, "name": g.name} for g in bot.guilds],
+    }
+
+
+@app.post("/execute")
+async def execute_action(req: TargetGuildRequest):
+    global active_job
+    if active_job and not active_job.done():
+        raise HTTPException(status_code=409, detail="توجد عملية جارية بالفعل.")
+
+    guild = await _validate_guild(req.guild_id, req.confirm_guild_name)
+    active_job = asyncio.create_task(_run_guild_operations(guild, req))
+    result = await active_job
+    return {"status": "completed", "guild_id": guild.id, "summary": result}
