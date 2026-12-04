@@ -8,9 +8,9 @@
     :root {
       --bg: #08090d;
       --card: #10131c;
-      --border: #22283a;
+      --border: #232a3d;
       --text: #f3f6fc;
-      --muted: #8a94ad;
+      --muted: #8b95b0;
       --neon: #ff2e63;
       --cyan: #00e5ff;
     }
@@ -18,45 +18,34 @@
     body {
       margin: 0;
       min-height: 100vh;
-      background: radial-gradient(circle at top, #171024 0%, var(--bg) 60%);
+      background: radial-gradient(circle at top, #171024 0%, var(--bg) 65%);
       color: var(--text);
       padding: 24px;
     }
     .box {
-      max-width: 780px;
+      max-width: 740px;
       margin: 0 auto;
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 24px;
     }
-    .brand {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 20px;
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 14px;
-    }
-    .brand h1 {
-      margin: 0;
-      font-size: 1.5rem;
+    h1 {
+      margin: 0 0 18px;
+      font-size: 1.45rem;
       letter-spacing: 2px;
       color: var(--neon);
     }
-    .grid-2 {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 14px;
-      margin-bottom: 14px;
-    }
     label {
       display: block;
-      font-size: 0.85rem;
+      font-size: 0.88rem;
       color: var(--muted);
       margin-bottom: 6px;
     }
-    input, select {
+    input[type="password"],
+    input[type="text"],
+    input[type="number"],
+    select {
       width: 100%;
       padding: 10px 12px;
       border-radius: 8px;
@@ -64,145 +53,191 @@
       background: #090b10;
       color: var(--text);
     }
-    .section {
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 14px;
-      margin-bottom: 14px;
-      background: #0c0f17;
-    }
-    .check-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 10px;
-      color: var(--text);
-      cursor: pointer;
-    }
-    .check-row input { width: auto; }
-    .actions {
+    .token-row {
       display: flex;
       gap: 10px;
-      flex-wrap: wrap;
-      margin-top: 16px;
     }
+    .token-row input { flex: 1; }
     button {
-      padding: 11px 18px;
+      padding: 10px 16px;
       border: 0;
       border-radius: 8px;
       font-weight: 700;
       cursor: pointer;
     }
-    .btn-sec {
-      background: #1d2436;
-      color: var(--cyan);
-      border: 1px solid #2d3854;
+    .btn-connect {
+      background: var(--cyan);
+      color: #061017;
+      white-space: nowrap;
     }
     .btn-run {
       background: var(--neon);
       color: #fff;
+      width: 100%;
+      padding: 12px;
+      margin-top: 12px;
     }
     button:disabled { opacity: 0.5; cursor: not-allowed; }
-    pre {
-      margin-top: 18px;
-      padding: 14px;
+    .hidden { display: none; }
+    .panel {
+      margin-top: 20px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+    }
+    .cap-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 10px 0 16px;
+    }
+    .cap {
+      font-size: 0.82rem;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: #171c2b;
+      border: 1px solid #2b3550;
+      color: var(--text);
+    }
+    .field { margin-bottom: 14px; }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .opt-card {
+      border: 1px solid var(--border);
+      background: #0c0f17;
       border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .check {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0;
+      color: var(--text);
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .check input { width: auto; }
+    .opt-body {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed #232a3d;
+    }
+    pre {
+      margin-top: 16px;
+      padding: 12px;
+      border-radius: 8px;
       background: #07080c;
       border: 1px solid var(--border);
       color: #cfe0ff;
+      font-size: 0.84rem;
       overflow-x: auto;
-      font-size: 0.85rem;
-      line-height: 1.5;
     }
   </style>
 </head>
 <body>
   <div class="box">
-    <div class="brand">
-      <h1>NOX NUKER</h1>
-      <span style="color: var(--muted); font-size: 0.85rem;">v1.0</span>
-    </div>
+    <h1>NOX NUKER</h1>
 
-    <div class="grid-2">
-      <div>
-        <label for="token">التوكن (Bot Token)</label>
-        <input id="token" type="password" placeholder="أدخل التوكن هنا" />
-      </div>
-      <div>
-        <label for="guildSelect">اختر السيرفر أو أدخل Guild ID</label>
-        <select id="guildSelect" onchange="syncGuildId()">
-          <option value="">-- اختر سيرفر بعد جلب القائمة --</option>
-        </select>
+    <div id="stepToken">
+      <label for="tokenInput">أدخل التوكن</label>
+      <div class="token-row">
+        <input id="tokenInput" type="password" placeholder="أدخل التوكن هنا..." />
+        <button class="btn-connect" id="connectBtn" onclick="connectToken()">دخول</button>
       </div>
     </div>
 
-    <div class="grid-2">
-      <div>
-        <label for="guildId">Guild ID</label>
-        <input id="guildId" type="text" placeholder="123456789012345678" />
+    <div id="stepControls" class="panel hidden">
+      <div style="font-size: 0.9rem; color: var(--muted);">العمليات المتاحة:</div>
+      <div class="cap-list">
+        <span class="cap">حذف كل الرومات</span>
+        <span class="cap">إنشاء رومات</span>
+        <span class="cap">تغيير اسم القناة</span>
+        <span class="cap">تغيير اسم الرتب</span>
       </div>
-      <div style="display: flex; align-items: end;">
-        <button class="btn-sec" style="width: 100%;" onclick="loadGuilds()">جلب السيرفرات</button>
+
+      <div class="field">
+        <label for="guildSelect">السيرفرات المتاحة</label>
+        <select id="guildSelect"></select>
       </div>
-    </div>
 
-    <div class="section">
-      <label class="check-row">
-        <input id="deleteAllChannels" type="checkbox" />
-        <span>حذف كل الرومات الحالية</span>
-      </label>
+      <div class="opt-card">
+        <label class="check">
+          <input id="optDeleteChannels" type="checkbox" />
+          <span>حذف كل الرومات</span>
+        </label>
+      </div>
 
-      <div class="grid-2">
-        <div>
-          <label for="createCount">عدد الرومات المراد إنشاؤها (1 - 100)</label>
-          <input id="createCount" type="number" min="0" max="100" value="0" />
+      <div class="opt-card">
+        <label class="check">
+          <input id="optCreateChannels" type="checkbox" onchange="toggleBox('createBox', this.checked)" />
+          <span>إنشاء رومات</span>
+        </label>
+        <div id="createBox" class="opt-body hidden">
+          <div class="grid-2">
+            <div>
+              <label for="createCount">العدد</label>
+              <input id="createCount" type="number" min="1" max="100" value="5" />
+            </div>
+            <div>
+              <label for="createName">اسم الروم</label>
+              <input id="createName" type="text" value="nox-room" />
+            </div>
+          </div>
         </div>
-        <div>
-          <label for="channelName">اسم الرومات الجديدة</label>
-          <input id="channelName" type="text" value="nox-nuker" />
+      </div>
+
+      <div class="opt-card">
+        <label class="check">
+          <input id="optRenameChannels" type="checkbox" onchange="toggleBox('renameChBox', this.checked)" />
+          <span>تغيير اسم القناة</span>
+        </label>
+        <div id="renameChBox" class="opt-body hidden">
+          <label for="newChannelName">الاسم الجديد للقنوات</label>
+          <input id="newChannelName" type="text" placeholder="مثال: nox-channel" />
         </div>
       </div>
-    </div>
 
-    <div class="section">
-      <label class="check-row">
-        <input id="renameChannels" type="checkbox" />
-        <span>تغيير أسماء كل الرومات</span>
-      </label>
-      <div style="margin-bottom: 12px;">
-        <label for="newChannelName">الاسم الجديد للرومات</label>
-        <input id="newChannelName" type="text" placeholder="مثال: nox-room" />
+      <div class="opt-card">
+        <label class="check">
+          <input id="optRenameRoles" type="checkbox" onchange="toggleBox('renameRoleBox', this.checked)" />
+          <span>تغيير اسم الرتب</span>
+        </label>
+        <div id="renameRoleBox" class="opt-body hidden">
+          <label for="newRoleName">الاسم الجديد للرتب</label>
+          <input id="newRoleName" type="text" placeholder="مثال: nox-role" />
+        </div>
       </div>
 
-      <label class="check-row">
-        <input id="renameRoles" type="checkbox" />
-        <span>تغيير أسماء كل الرتب القابلة للتعديل</span>
-      </label>
-      <div>
-        <label for="newRoleName">الاسم الجديد للرتب</label>
-        <input id="newRoleName" type="text" placeholder="مثال: nox-role" />
-      </div>
+      <button class="btn-run" id="runBtn" onclick="executeSelected()">تنفيذ المحدد</button>
     </div>
 
-    <div class="actions">
-      <button class="btn-run" id="runBtn" onclick="runNuker()">تشغيل NOX NUKER</button>
-    </div>
-
-    <pre id="log">جاهز.</pre>
+    <pre id="statusLog">بانتظار إدخال التوكن...</pre>
   </div>
 
   <script>
-    function syncGuildId() {
-      const sel = document.getElementById("guildSelect");
-      if (sel.value) {
-        document.getElementById("guildId").value = sel.value;
-      }
+    let currentToken = "";
+
+    function toggleBox(id, show) {
+      document.getElementById(id).classList.toggle("hidden", !show);
     }
 
-    async function loadGuilds() {
-      const token = document.getElementById("token").value.trim();
-      const log = document.getElementById("log");
-      log.textContent = "جاري جلب السيرفرات...";
+    async function connectToken() {
+      const token = document.getElementById("tokenInput").value.trim();
+      const btn = document.getElementById("connectBtn");
+      const log = document.getElementById("statusLog");
+
+      if (!token) {
+        log.textContent = "اكتب التوكن أولاً.";
+        return;
+      }
+
+      btn.disabled = true;
+      log.textContent = "جاري التحقق وجلب السيرفرات...";
+
       try {
         const res = await fetch("/api/guilds", {
           method: "POST",
@@ -210,42 +245,62 @@
           body: JSON.stringify({ token })
         });
         const data = await res.json();
+
         if (!res.ok) {
           log.textContent = JSON.stringify(data, null, 2);
           return;
         }
-        const sel = document.getElementById("guildSelect");
-        sel.innerHTML = '<option value="">-- اختر سيرفر --</option>';
+
+        currentToken = token;
+        const select = document.getElementById("guildSelect");
+        select.innerHTML = "";
+
         for (const g of data.guilds || []) {
           const opt = document.createElement("option");
           opt.value = g.id;
           opt.textContent = `${g.name} (${g.id})`;
-          sel.appendChild(opt);
+          select.appendChild(opt);
         }
-        if (data.guilds && data.guilds.length > 0 && !document.getElementById("guildId").value) {
-          document.getElementById("guildId").value = data.guilds[0].id;
-        }
-        log.textContent = `تم جلب ${data.guilds.length} سيرفر.`;
+
+        document.getElementById("stepControls").classList.remove("hidden");
+        log.textContent = `تم الاتصال. عدد السيرفرات: ${(data.guilds || []).length}`;
       } catch (err) {
         log.textContent = "خطأ: " + err.message;
+      } finally {
+        btn.disabled = false;
       }
     }
 
-    async function runNuker() {
+    async function executeSelected() {
+      const guildId = document.getElementById("guildSelect").value;
+      const delCh = document.getElementById("optDeleteChannels").checked;
+      const createCh = document.getElementById("optCreateChannels").checked;
+      const renameCh = document.getElementById("optRenameChannels").checked;
+      const renameRoles = document.getElementById("optRenameRoles").checked;
       const btn = document.getElementById("runBtn");
-      const log = document.getElementById("log");
+      const log = document.getElementById("statusLog");
+
+      if (!guildId) {
+        log.textContent = "اختر سيرفر أولاً.";
+        return;
+      }
+      if (!delCh && !createCh && !renameCh && !renameRoles) {
+        log.textContent = "حدد عملية واحدة على الأقل.";
+        return;
+      }
+
       btn.disabled = true;
       log.textContent = "جاري التنفيذ...";
 
       const payload = {
-        token: document.getElementById("token").value.trim(),
-        guild_id: document.getElementById("guildId").value.trim(),
-        delete_all_channels: document.getElementById("deleteAllChannels").checked,
-        create_count: Number(document.getElementById("createCount").value || 0),
-        channel_name: document.getElementById("channelName").value.trim() || "nox-nuker",
-        rename_channels: document.getElementById("renameChannels").checked,
+        token: currentToken,
+        guild_id: guildId,
+        delete_all_channels: delCh,
+        create_count: createCh ? Number(document.getElementById("createCount").value || 0) : 0,
+        channel_name: document.getElementById("createName").value.trim() || "nox-room",
+        rename_channels: renameCh,
         new_channel_name: document.getElementById("newChannelName").value.trim(),
-        rename_roles: document.getElementById("renameRoles").checked,
+        rename_roles: renameRoles,
         new_role_name: document.getElementById("newRoleName").value.trim()
       };
 
