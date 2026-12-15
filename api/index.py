@@ -25,7 +25,7 @@ def cors(resp):
 
 @app.route("/health")
 def health():
-    return jsonify({"ok": True, "tg": NOX_TG, "version": "4.0"})
+    return jsonify({"ok": True, "tg": NOX_TG, "version": "5.0"})
 
 
 @app.route("/api/<path:path>", methods=ALLOWED)
@@ -96,11 +96,12 @@ HTML = """<!doctype html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#08080f">
 <title>NOX</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%;touch-action:manipulation;overflow-x:hidden}
 body{
   background:#06060c;color:#d4d4d8;
   font:14px/1.5 -apple-system,'Segoe UI',Tahoma,sans-serif;
@@ -111,11 +112,14 @@ body{
     radial-gradient(ellipse 80% 50% at 50% 0%, rgba(124,58,237,.14), transparent),
     radial-gradient(ellipse 60% 40% at 50% 100%, rgba(168,85,247,.07), transparent);
   background-attachment:fixed;
+  overflow-x:hidden;
+  touch-action:manipulation;
+  -webkit-text-size-adjust:100%;
 }
 .w{max-width:680px;margin:0 auto;width:100%}
 
-/* ===== Header / Logo ===== */
-header{text-align:center;padding:12px 0 22px;position:relative}
+/* ===== Header ===== */
+header{text-align:center;padding:12px 0 22px}
 .logo-wrap{position:relative;display:inline-block;margin-bottom:8px}
 .brand{
   font-size:40px;font-weight:900;letter-spacing:12px;
@@ -123,20 +127,11 @@ header{text-align:center;padding:12px 0 22px;position:relative}
   background-size:200% auto;
   -webkit-background-clip:text;background-clip:text;
   color:transparent;-webkit-text-fill-color:transparent;
-  animation:logoShine 4s linear infinite;
-  position:relative;
-  padding:0 8px;
-  filter:drop-shadow(0 0 20px rgba(168,85,247,.5));
+  position:relative;padding:0 8px;
   animation:logoShine 4s linear infinite, logoPulse 2.5s ease-in-out infinite;
 }
-@keyframes logoShine{
-  0%{background-position:0% center}
-  100%{background-position:200% center}
-}
-@keyframes logoPulse{
-  0%,100%{filter:drop-shadow(0 0 20px rgba(168,85,247,.5))}
-  50%{filter:drop-shadow(0 0 36px rgba(192,132,252,.8))}
-}
+@keyframes logoShine{0%{background-position:0% center}100%{background-position:200% center}}
+@keyframes logoPulse{0%,100%{filter:drop-shadow(0 0 20px rgba(168,85,247,.5))}50%{filter:drop-shadow(0 0 36px rgba(192,132,252,.8))}}
 .logo-dot{
   display:inline-block;width:8px;height:8px;border-radius:50%;
   background:#a855f7;margin:0 4px;
@@ -144,39 +139,27 @@ header{text-align:center;padding:12px 0 22px;position:relative}
   animation:dotBlink 1.8s ease-in-out infinite;
   vertical-align:middle;
 }
-@keyframes dotBlink{
-  0%,100%{opacity:1;transform:scale(1)}
-  50%{opacity:.5;transform:scale(.85)}
-}
+@keyframes dotBlink{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.85)}}
 .logo-line{
   height:1px;width:120px;margin:6px auto 10px;
   background:linear-gradient(90deg,transparent,#7c3aed,#a855f7,#7c3aed,transparent);
   box-shadow:0 0 12px rgba(168,85,247,.6);
 }
-.tg{
-  font-size:12px;color:#8b95a5;
-}
+.tg{font-size:12px;color:#8b95a5}
 .tg a{
   color:#c084fc;text-decoration:none;direction:ltr;
   display:inline-flex;align-items:center;gap:6px;
   padding:5px 14px;border-radius:100px;
   background:rgba(124,58,237,.12);
   border:1px solid rgba(124,58,237,.35);
-  transition:all .2s;
-  font-weight:600;
+  transition:all .2s;font-weight:600;
 }
-.tg a:hover{
-  background:rgba(124,58,237,.25);
-  border-color:#a855f7;
-  box-shadow:0 0 18px rgba(168,85,247,.4);
-  transform:translateY(-1px);
-}
+.tg a:hover{background:rgba(124,58,237,.25);border-color:#a855f7;box-shadow:0 0 18px rgba(168,85,247,.4);transform:translateY(-1px)}
 
-/* ===== Back button ===== */
+/* ===== Backrow ===== */
 .backrow{
   display:flex;align-items:center;gap:10px;margin-bottom:14px;
-  position:sticky;top:0;z-index:10;
-  padding:8px 0;
+  position:sticky;top:0;z-index:10;padding:8px 0;
   background:linear-gradient(180deg,#06060c 70%,transparent);
 }
 .backbtn{
@@ -186,10 +169,12 @@ header{text-align:center;padding:12px 0 22px;position:relative}
   font:inherit;font-size:13px;font-weight:700;
   cursor:pointer;min-height:40px;
   display:inline-flex;align-items:center;gap:6px;
-  transition:all .15s;
-  box-shadow:none;
+  transition:all .15s;box-shadow:none;
 }
-.backbtn:hover{background:rgba(124,58,237,.3);border-color:#a855f7}
+.backbtn:hover:not(:disabled){background:rgba(124,58,237,.3);border-color:#a855f7}
+.backbtn:disabled{opacity:.5;cursor:not-allowed}
+.backbtn.stop-mode{background:rgba(239,68,68,.15);color:#ef4444;border-color:rgba(239,68,68,.35)}
+.backbtn.stop-mode:hover:not(:disabled){background:rgba(239,68,68,.25);border-color:#ef4444}
 .backbtn .arr{font-size:15px;font-weight:900}
 .crumb{color:#6b7280;font-size:12px;flex:1;text-align:right}
 .refresh-btn{
@@ -213,17 +198,14 @@ header{text-align:center;padding:12px 0 22px;position:relative}
 .card{
   background:#0f0f18;
   border:1px solid rgba(124,58,237,.18);
-  border-radius:14px;
-  padding:18px;
-  margin-bottom:14px;
+  border-radius:14px;padding:18px;margin-bottom:14px;
   box-shadow:0 6px 28px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.03);
 }
 .card .hd{
   color:#fff;font-size:15px;font-weight:700;
   margin-bottom:14px;padding-bottom:12px;
   border-bottom:1px solid rgba(124,58,237,.18);
-  display:flex;justify-content:space-between;align-items:center;
-  gap:8px;
+  display:flex;justify-content:space-between;align-items:center;gap:8px;
 }
 .card .hd .ico{color:#a855f7;margin-left:6px;font-size:16px}
 
@@ -236,10 +218,7 @@ input,select{
   font:inherit;font-size:14px;margin-bottom:12px;
   transition:border .15s,box-shadow .15s;
 }
-input:focus,select:focus{
-  outline:none;border-color:#7c3aed;
-  box-shadow:0 0 0 3px rgba(124,58,237,.18);
-}
+input:focus,select:focus{outline:none;border-color:#7c3aed;box-shadow:0 0 0 3px rgba(124,58,237,.18)}
 input::placeholder{color:#3f3f46;font-style:italic}
 
 /* ===== Buttons ===== */
@@ -251,32 +230,24 @@ button{
   transition:transform .1s,box-shadow .15s;
   box-shadow:0 4px 14px rgba(124,58,237,.35);
 }
-button:hover:not(:disabled){
-  transform:translateY(-1px);
-  box-shadow:0 8px 24px rgba(124,58,237,.5);
-}
+button:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 8px 24px rgba(124,58,237,.5)}
 button:active:not(:disabled){transform:translateY(0)}
 button:disabled{background:#27272a;color:#52525b;cursor:not-allowed;box-shadow:none}
 button.red{background:linear-gradient(135deg,#b91c1c,#ef4444);box-shadow:0 4px 14px rgba(239,68,68,.35)}
 button.red:hover:not(:disabled){box-shadow:0 8px 24px rgba(239,68,68,.5)}
-button.gh{background:#16161f;border:1px solid #2a2a3a;color:#d4d4d8;box-shadow:none}
-button.gh:hover:not(:disabled){background:#1e1e28}
 button.wide{width:100%}
 
 /* ===== Rows ===== */
 .r{display:flex;gap:8px;align-items:stretch;margin-bottom:10px}
 .r input,.r select{margin:0;flex:1;min-width:0}
 .r button{flex-shrink:0}
-.r.two > *{flex:1}
 
-/* ===== Item (server/channel) ===== */
+/* ===== Item ===== */
 .item{
   background:#16161f;padding:14px 16px;border-radius:10px;
-  margin-bottom:8px;cursor:pointer;
-  border:1px solid transparent;
+  margin-bottom:8px;cursor:pointer;border:1px solid transparent;
   display:flex;justify-content:space-between;align-items:center;gap:12px;
-  transition:all .15s;
-  min-height:56px;
+  transition:all .15s;min-height:56px;
 }
 .item:hover{border-color:rgba(124,58,237,.5);background:#1a1a26;transform:translateX(-2px)}
 .item b{color:#fff;font-size:14px;font-weight:600;word-break:break-word;display:block}
@@ -284,7 +255,7 @@ button.wide{width:100%}
 .item .arrow{color:#52525b;font-size:18px;transition:all .15s;flex-shrink:0}
 .item:hover .arrow{color:#a855f7}
 
-/* ===== Menu buttons ===== */
+/* ===== Menu ===== */
 .menu-btn{
   width:100%;background:#16161f;color:#e4e4e7;
   border:1px solid #262a3a;border-radius:12px;
@@ -292,8 +263,7 @@ button.wide{width:100%}
   font:inherit;font-size:15px;font-weight:600;
   cursor:pointer;text-align:right;
   display:flex;justify-content:space-between;align-items:center;gap:12px;
-  box-shadow:none;min-height:62px;
-  transition:all .15s;
+  box-shadow:none;min-height:62px;transition:all .15s;
 }
 .menu-btn:hover{background:#1a1a26;border-color:#7c3aed;transform:translateX(-3px);box-shadow:0 4px 16px rgba(124,58,237,.2)}
 .menu-btn .lbl{display:flex;align-items:center;gap:12px}
@@ -310,15 +280,13 @@ button.wide{width:100%}
 .p{height:5px;background:#16161f;border-radius:3px;overflow:hidden;margin:14px 0}
 .p i{display:block;height:100%;background:linear-gradient(90deg,#7c3aed,#a855f7,#c084fc);width:0;transition:width .15s;box-shadow:0 0 12px rgba(168,85,247,.6)}
 .st{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
-.st div{
-  background:#16161f;padding:12px 8px;border-radius:10px;text-align:center;
-  border:1px solid #262a3a;
-}
+.st div{background:#16161f;padding:12px 8px;border-radius:10px;text-align:center;border:1px solid #262a3a}
 .st b{display:block;font-size:20px;font-weight:800;line-height:1.2}
 .st .a b{color:#4ade80;text-shadow:0 0 12px rgba(74,222,128,.4)}
 .st .b b{color:#ef4444;text-shadow:0 0 12px rgba(239,68,68,.4)}
 .st .c b{color:#a855f7;text-shadow:0 0 12px rgba(168,85,247,.4)}
 .st small{color:#6b7280;font-size:11px;margin-top:2px;display:block}
+.time{text-align:center;font-size:11px;color:#6b7280;margin-top:8px;font-family:monospace;direction:ltr}
 
 /* ===== Log ===== */
 .lg{
@@ -332,24 +300,18 @@ button.wide{width:100%}
 .lg .er{color:#ef4444}
 .lg .in{color:#a855f7}
 
-/* ===== Status msg ===== */
+/* ===== Msg ===== */
 .msg{font-size:12px;color:#71717a;margin-top:8px;text-align:center;min-height:18px}
 .msg.ok{color:#4ade80}
 .msg.er{color:#ef4444}
 
-/* ===== Info line ===== */
-.info-line{
-  display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;
-  font-size:11px;color:#6b7280;
-}
-.info-line span{
-  background:#16161f;padding:3px 8px;border-radius:6px;
-  border:1px solid #262a3a;font-family:monospace;direction:ltr;
-}
-.info-line span b{color:#a855f7;font-weight:700}
-
 /* ===== Hidden ===== */
 .h{display:none!important}
+
+/* ===== Mobile: prevent input zoom ===== */
+@media(max-width:700px){
+  input,select{font-size:16px}
+}
 
 /* ===== Responsive ===== */
 @media(min-width:700px){
@@ -384,7 +346,6 @@ button.wide{width:100%}
   </div>
 </header>
 
-<!-- ===== Screen: Token ===== -->
 <div class="scr on" id="scr-token">
   <div class="card">
     <div class="hd"><span><span class="ico">🔑</span> التوكن</span></div>
@@ -397,7 +358,6 @@ button.wide{width:100%}
   </div>
 </div>
 
-<!-- ===== Screen: Servers ===== -->
 <div class="scr" id="scr-servers">
   <div class="backrow">
     <button class="backbtn" onclick="go('token')"><span class="arr">→</span> رجوع</button>
@@ -410,7 +370,6 @@ button.wide{width:100%}
   </div>
 </div>
 
-<!-- ===== Screen: Menu ===== -->
 <div class="scr" id="scr-menu">
   <div class="backrow">
     <button class="backbtn" onclick="go('servers')"><span class="arr">→</span> رجوع</button>
@@ -466,7 +425,6 @@ button.wide{width:100%}
   </div>
 </div>
 
-<!-- ===== Screen: Delete ===== -->
 <div class="scr" id="scr-action-delete">
   <div class="backrow">
     <button class="backbtn" onclick="go('menu')"><span class="arr">→</span> رجوع</button>
@@ -483,7 +441,6 @@ button.wide{width:100%}
   </div>
 </div>
 
-<!-- ===== Screen: Create ===== -->
 <div class="scr" id="scr-action-create">
   <div class="backrow">
     <button class="backbtn" onclick="go('menu')"><span class="arr">→</span> رجوع</button>
@@ -508,7 +465,6 @@ button.wide{width:100%}
   </div>
 </div>
 
-<!-- ===== Screen: Rename ===== -->
 <div class="scr" id="scr-action-rename">
   <div class="backrow">
     <button class="backbtn" onclick="go('menu')"><span class="arr">→</span> رجوع</button>
@@ -525,7 +481,6 @@ button.wide{width:100%}
   </div>
 </div>
 
-<!-- ===== Screen: Broadcast ===== -->
 <div class="scr" id="scr-action-broadcast">
   <div class="backrow">
     <button class="backbtn" onclick="go('menu')"><span class="arr">→</span> رجوع</button>
@@ -544,10 +499,12 @@ button.wide{width:100%}
   </div>
 </div>
 
-<!-- ===== Screen: Progress ===== -->
 <div class="scr" id="scr-progress">
   <div class="backrow">
-    <button class="backbtn" onclick="stopRun()"><span class="arr">⏹</span> إيقاف</button>
+    <button class="backbtn" id="progBackBtn" onclick="progressBackClick()">
+      <span class="arr" id="progBackIcon">⏹</span>
+      <span id="progBackLabel">إيقاف</span>
+    </button>
     <div class="crumb" id="crumb-progress">جاري التنفيذ...</div>
   </div>
   <div class="card">
@@ -558,6 +515,7 @@ button.wide{width:100%}
       <div class="b"><b id="statErr">0</b><small>فشل</small></div>
       <div class="c"><b id="statRem">0</b><small>متبقي</small></div>
     </div>
+    <div class="time" id="progTime">0.0s</div>
     <div class="lg" id="logBox"></div>
   </div>
 </div>
@@ -570,12 +528,17 @@ let TK = null;
 let GUILDS = [];
 let G = null;
 let STOP = false;
+let RUNNING = false;
+let startTime = 0;
+let timerId = null;
 const PARALLEL = 8;
 const BATCH_DELAY = 120;
 const MSG_DELAY = 150;
 
 function go(screen) {
-  if (screen !== "progress") STOP = false;
+  if (screen !== "progress") {
+    STOP = false;
+  }
   document.querySelectorAll(".scr").forEach(s => s.classList.remove("on"));
   const el = document.getElementById("scr-" + screen);
   if (el) el.classList.add("on");
@@ -589,6 +552,9 @@ function log(msg, cls) {
   if (cls) d.className = cls;
   d.textContent = msg;
   box.appendChild(d);
+  while (box.children.length > 500) {
+    box.removeChild(box.firstChild);
+  }
   box.scrollTop = box.scrollHeight;
 }
 
@@ -604,8 +570,68 @@ function prog(pct) {
 
 function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 
-function stopRun() {
-  STOP = true;
+// ===== Progress Back Button =====
+function progressBackClick() {
+  if (RUNNING) {
+    if (!STOP) {
+      STOP = true;
+      log("⏹ جاري الإيقاف...", "er");
+      updateProgBack();
+    }
+  } else {
+    go("menu");
+  }
+}
+
+function updateProgBack() {
+  const btn = document.getElementById("progBackBtn");
+  const icon = document.getElementById("progBackIcon");
+  const label = document.getElementById("progBackLabel");
+  if (!btn || !icon || !label) return;
+
+  if (RUNNING) {
+    btn.classList.add("stop-mode");
+    if (STOP) {
+      icon.textContent = "⏳";
+      label.textContent = "جاري الإيقاف...";
+      btn.disabled = true;
+    } else {
+      icon.textContent = "⏹";
+      label.textContent = "إيقاف";
+      btn.disabled = false;
+    }
+  } else {
+    btn.classList.remove("stop-mode");
+    icon.textContent = "→";
+    label.textContent = "رجوع";
+    btn.disabled = false;
+  }
+}
+
+function openProgress(title) {
+  RUNNING = true;
+  STOP = false;
+  startTime = Date.now();
+  document.getElementById("progTitle").textContent = title;
+  document.getElementById("crumb-progress").textContent = title;
+  document.getElementById("logBox").innerHTML = "";
+  document.getElementById("progBar").style.width = "0%";
+  document.getElementById("progTime").textContent = "0.0s";
+  stats(0, 0, 0);
+  if (timerId) clearInterval(timerId);
+  timerId = setInterval(() => {
+    const el = document.getElementById("progTime");
+    if (el) el.textContent = ((Date.now() - startTime) / 1000).toFixed(1) + "s";
+  }, 100);
+  updateProgBack();
+  go("progress");
+}
+
+function finishProgress() {
+  RUNNING = false;
+  STOP = false;
+  if (timerId) { clearInterval(timerId); timerId = null; }
+  updateProgBack();
 }
 
 function stopIfNeeded() {
@@ -616,6 +642,7 @@ function stopIfNeeded() {
   return false;
 }
 
+// ===== API =====
 async function api(method, path, body = null, retries = 4) {
   const opts = {
     method,
@@ -704,16 +731,6 @@ async function pickServer(i) {
   go("menu");
 }
 
-function openProgress(title) {
-  STOP = false;
-  document.getElementById("progTitle").textContent = title;
-  document.getElementById("crumb-progress").textContent = title;
-  document.getElementById("logBox").innerHTML = "";
-  document.getElementById("progBar").style.width = "0%";
-  stats(0, 0, 0);
-  go("progress");
-}
-
 async function fetchChannels() {
   return await api("GET", `/guilds/${G.id}/channels`);
 }
@@ -731,14 +748,17 @@ async function runDelete() {
   openProgress("حذف الكل");
 
   try {
-    log(`جلب الرومات والرتب...`, "in");
+    log("جلب الرومات والرتب...", "in");
     const [chans, roles] = await Promise.all([
       api("GET", `/guilds/${G.id}/channels`).catch(() => []),
       api("GET", `/guilds/${G.id}/roles`).catch(() => [])
     ]);
     const delRoles = (roles || []).filter(r => r.name !== "@everyone" && !r.managed);
     const total = chans.length + delRoles.length;
-    if (total === 0) { log("لا شيء للحذف", "er"); return; }
+    if (total === 0) {
+      log("لا شيء للحذف", "er");
+      return;
+    }
     log(`رومات: ${chans.length}  |  رتب: ${delRoles.length}`, "in");
 
     let ok = 0, fail = 0, done = 0;
@@ -751,6 +771,7 @@ async function runDelete() {
       if (stopIfNeeded()) return;
       const batch = items.slice(i, i + PARALLEL);
       const results = await Promise.all(batch.map(async (it) => {
+        if (STOP) return { ok: false, it, err: "stopped" };
         try {
           if (it.kind === "ch") await api("DELETE", `/channels/${it.id}`);
           else await api("DELETE", `/guilds/${G.id}/roles/${it.id}`);
@@ -760,6 +781,7 @@ async function runDelete() {
         }
       }));
       for (const r of results) {
+        if (r.err === "stopped") continue;
         done++;
         if (r.ok) { ok++; log(`[-] ${r.it.name}`, "ok"); }
         else { fail++; log(`[!] ${r.it.name}: ${r.err}`, "er"); }
@@ -771,6 +793,8 @@ async function runDelete() {
     log(`✓ اكتمل: ${ok} نجح، ${fail} فشل`, "ok");
   } catch (e) {
     log(`✗ ${e.message}`, "er");
+  } finally {
+    finishProgress();
   }
 }
 
@@ -790,41 +814,49 @@ async function runCreate() {
   openProgress("إنشاء رومات");
   log(`إنشاء ${count} روم — ${name}-N`, "in");
 
-  let ok = 0, fail = 0, done = 0;
+  try {
+    let ok = 0, fail = 0, done = 0;
 
-  for (let i = 0; i < count; i += PARALLEL) {
-    if (stopIfNeeded()) return;
-    const ids = [];
-    for (let j = i; j < Math.min(i + PARALLEL, count); j++) ids.push(j + 1);
+    for (let i = 0; i < count; i += PARALLEL) {
+      if (stopIfNeeded()) return;
+      const ids = [];
+      for (let j = i; j < Math.min(i + PARALLEL, count); j++) ids.push(j + 1);
 
-    const results = await Promise.all(ids.map(async (num) => {
-      const cname = `${name}-${num}`;
-      try {
-        const ch = await api("POST", `/guilds/${G.id}/channels`, { name: cname, type });
-        return { ok: true, num, cname, ch };
-      } catch (e) {
-        return { ok: false, num, cname, err: e.message };
-      }
-    }));
-
-    for (const r of results) {
-      done++;
-      if (r.ok) {
-        ok++;
-        log(`[+] ${r.cname}`, "ok");
-        if (type === 0 && r.ch && r.ch.id) {
-          api("POST", `/channels/${r.ch.id}/messages`, { content: msgText }).catch(() => {});
+      const results = await Promise.all(ids.map(async (num) => {
+        if (STOP) return { ok: false, num, err: "stopped" };
+        const cname = `${name}-${num}`;
+        try {
+          const ch = await api("POST", `/guilds/${G.id}/channels`, { name: cname, type });
+          return { ok: true, num, cname, ch };
+        } catch (e) {
+          return { ok: false, num, cname, err: e.message };
         }
-      } else {
-        fail++;
-        log(`[!] ${r.cname}: ${r.err}`, "er");
+      }));
+
+      for (const r of results) {
+        if (r.err === "stopped") continue;
+        done++;
+        if (r.ok) {
+          ok++;
+          log(`[+] ${r.cname}`, "ok");
+          if (type === 0 && r.ch && r.ch.id) {
+            api("POST", `/channels/${r.ch.id}/messages`, { content: msgText }).catch(() => {});
+          }
+        } else {
+          fail++;
+          log(`[!] ${r.cname}: ${r.err}`, "er");
+        }
       }
+      stats(ok, fail, count - done);
+      prog(Math.round(done / count * 100));
+      await sleep(BATCH_DELAY);
     }
-    stats(ok, fail, count - done);
-    prog(Math.round(done / count * 100));
-    await sleep(BATCH_DELAY);
+    log(`✓ اكتمل: ${ok} نجح، ${fail} فشل`, "ok");
+  } catch (e) {
+    log(`✗ ${e.message}`, "er");
+  } finally {
+    finishProgress();
   }
-  log(`✓ اكتمل: ${ok} نجح، ${fail} فشل`, "ok");
 }
 
 // ===== RENAME =====
@@ -837,7 +869,10 @@ async function runRename() {
   openProgress("إعادة تسمية");
   try {
     const chans = await fetchChannels();
-    if (!chans.length) { log("لا رومات", "er"); return; }
+    if (!chans.length) {
+      log("لا رومات", "er");
+      return;
+    }
     log(`تسمية ${chans.length} روم إلى ${name}-N`, "in");
 
     let ok = 0, fail = 0, done = 0;
@@ -847,6 +882,7 @@ async function runRename() {
       if (stopIfNeeded()) return;
       const batch = chans.slice(i, i + PARALLEL);
       const results = await Promise.all(batch.map(async (c, k) => {
+        if (STOP) return { ok: false, c, err: "stopped" };
         const idx = i + k + 1;
         const newName = `${name}-${idx}`;
         try {
@@ -859,6 +895,7 @@ async function runRename() {
         }
       }));
       for (const r of results) {
+        if (r.err === "stopped") continue;
         done++;
         if (r.ok) { ok++; log(`[~] ${r.c.name} → ${r.newName}`, "ok"); }
         else { fail++; log(`[!] ${r.c.name}: ${r.err}`, "er"); }
@@ -870,6 +907,8 @@ async function runRename() {
     log(`✓ اكتمل: ${ok} نجح، ${fail} فشل`, "ok");
   } catch (e) {
     log(`✗ ${e.message}`, "er");
+  } finally {
+    finishProgress();
   }
 }
 
@@ -886,7 +925,10 @@ async function runBroadcast() {
   try {
     const chans = await fetchChannels();
     const textChans = chans.filter(c => c.type === 0);
-    if (!textChans.length) { log("لا رومات نصية", "er"); return; }
+    if (!textChans.length) {
+      log("لا رومات نصية", "er");
+      return;
+    }
     const total = textChans.length * times;
     log(`بث ${times}x إلى ${textChans.length} روم = ${total} رسالة`, "in");
 
@@ -915,6 +957,8 @@ async function runBroadcast() {
     log(`✓ اكتمل: ${ok} إرسال، ${fail} فشل`, "ok");
   } catch (e) {
     log(`✗ ${e.message}`, "er");
+  } finally {
+    finishProgress();
   }
 }
 
@@ -929,7 +973,10 @@ document.getElementById("renName").addEventListener("keypress", e => { if (e.key
 document.addEventListener("keydown", e => {
   if (e.key === "Escape") {
     const cur = document.querySelector(".scr.on");
-    if (cur && cur.id !== "scr-token") go("servers");
+    if (cur && cur.id !== "scr-token") {
+      if (cur.id === "scr-progress") progressBackClick();
+      else go("servers");
+    }
   }
 });
 </script>
