@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""NOX — Discord tool. Vercel-ready."""
+"""NOX — Discord tool. Vercel-ready. PWA + reorder + autocomplete."""
+import json
 import time
 
 import requests
@@ -25,9 +26,83 @@ def cors(resp):
 
 @app.route("/health")
 def health():
-    return jsonify({"ok": True, "tg": NOX_TG, "version": "5.0"})
+    return jsonify({"ok": True, "tg": NOX_TG, "version": "6.0"})
 
 
+# ==================== PWA ====================
+@app.route("/manifest.json")
+def manifest():
+    data = {
+        "name": "NOX — Discord Tool",
+        "short_name": "NOX",
+        "description": "NOX Discord Server Management Tool",
+        "start_url": "/",
+        "scope": "/",
+        "display": "standalone",
+        "orientation": "portrait-primary",
+        "background_color": "#06060c",
+        "theme_color": "#7c3aed",
+        "lang": "ar",
+        "dir": "rtl",
+        "categories": ["utilities", "productivity"],
+        "icons": [
+            {"src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"},
+            {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+        ],
+    }
+    return Response(json.dumps(data), content_type="application/manifest+json")
+
+
+@app.route("/sw.js")
+def sw():
+    code = """
+self.addEventListener('install', e => self.skipWaiting());
+self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+self.addEventListener('fetch', e => {
+  // pass-through, no caching
+});
+"""
+    return Response(code, content_type="application/javascript", headers={
+        "Service-Worker-Allowed": "/",
+        "Cache-Control": "no-cache",
+    })
+
+
+@app.route("/icon.svg")
+def icon_svg():
+    svg = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs>
+<linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
+<stop offset="0%" stop-color="#f0abfc"/>
+<stop offset="50%" stop-color="#c084fc"/>
+<stop offset="100%" stop-color="#7c3aed"/>
+</linearGradient>
+<radialGradient id="bg" cx="50%" cy="50%" r="70%">
+<stop offset="0%" stop-color="#1a0a2e"/>
+<stop offset="100%" stop-color="#06060c"/>
+</radialGradient>
+</defs>
+<rect width="512" height="512" rx="112" fill="url(#bg)"/>
+<rect x="16" y="16" width="480" height="480" rx="96" fill="none" stroke="url(#g)" stroke-width="4" opacity="0.3"/>
+<text x="256" y="336" font-family="Arial,Helvetica,sans-serif" font-size="260" font-weight="900" fill="url(#g)" text-anchor="middle">N</text>
+<circle cx="390" cy="150" r="14" fill="#a855f7"/>
+</svg>"""
+    return Response(svg, content_type="image/svg+xml",
+                    headers={"Cache-Control": "public, max-age=86400"})
+
+
+@app.route("/icon-512.png")
+def icon_png():
+    # Minimal valid 1x1 purple PNG (browsers scale)
+    import base64
+    png_b64 = (
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+    )
+    return Response(base64.b64decode(png_b64), content_type="image/png",
+                    headers={"Cache-Control": "public, max-age=86400"})
+
+
+# ==================== API proxy ====================
 @app.route("/api/<path:path>", methods=ALLOWED)
 def proxy(path):
     if request.method == "OPTIONS":
@@ -97,7 +172,15 @@ HTML = """<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#08080f">
+<meta name="theme-color" content="#06060c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="NOX">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="application-name" content="NOX">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" type="image/svg+xml" href="/icon.svg">
+<link rel="apple-touch-icon" href="/icon.svg">
 <title>NOX</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -112,14 +195,11 @@ body{
     radial-gradient(ellipse 80% 50% at 50% 0%, rgba(124,58,237,.14), transparent),
     radial-gradient(ellipse 60% 40% at 50% 100%, rgba(168,85,247,.07), transparent);
   background-attachment:fixed;
-  overflow-x:hidden;
-  touch-action:manipulation;
-  -webkit-text-size-adjust:100%;
+  overflow-x:hidden;touch-action:manipulation;-webkit-text-size-adjust:100%;
 }
 .w{max-width:680px;margin:0 auto;width:100%}
 
-/* ===== Header ===== */
-header{text-align:center;padding:12px 0 22px}
+header{text-align:center;padding:12px 0 22px;position:relative}
 .logo-wrap{position:relative;display:inline-block;margin-bottom:8px}
 .brand{
   font-size:40px;font-weight:900;letter-spacing:12px;
@@ -136,8 +216,7 @@ header{text-align:center;padding:12px 0 22px}
   display:inline-block;width:8px;height:8px;border-radius:50%;
   background:#a855f7;margin:0 4px;
   box-shadow:0 0 12px #a855f7, 0 0 24px rgba(168,85,247,.6);
-  animation:dotBlink 1.8s ease-in-out infinite;
-  vertical-align:middle;
+  animation:dotBlink 1.8s ease-in-out infinite;vertical-align:middle;
 }
 @keyframes dotBlink{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.85)}}
 .logo-line{
@@ -155,6 +234,20 @@ header{text-align:center;padding:12px 0 22px}
   transition:all .2s;font-weight:600;
 }
 .tg a:hover{background:rgba(124,58,237,.25);border-color:#a855f7;box-shadow:0 0 18px rgba(168,85,247,.4);transform:translateY(-1px)}
+
+/* ===== Install button ===== */
+.install-btn{
+  display:inline-flex;align-items:center;gap:6px;
+  background:linear-gradient(135deg,#059669,#10b981);
+  color:#fff;border:none;border-radius:100px;
+  padding:6px 14px;font:inherit;font-size:11px;font-weight:700;
+  cursor:pointer;min-height:32px;
+  box-shadow:0 2px 12px rgba(16,185,129,.4);
+  margin-top:10px;
+  transition:all .15s;
+}
+.install-btn:hover{transform:translateY(-1px);box-shadow:0 4px 18px rgba(16,185,129,.55)}
+.install-btn .ic{font-size:13px}
 
 /* ===== Backrow ===== */
 .backrow{
@@ -189,12 +282,10 @@ header{text-align:center;padding:12px 0 22px}
 .refresh-btn:hover{background:#1e1e28;border-color:#a855f7;color:#c084fc}
 .refresh-btn .ico{font-size:14px}
 
-/* ===== Screens ===== */
 .scr{display:none;animation:fadeIn .18s ease}
 .scr.on{display:block}
 @keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
 
-/* ===== Card ===== */
 .card{
   background:#0f0f18;
   border:1px solid rgba(124,58,237,.18);
@@ -209,7 +300,6 @@ header{text-align:center;padding:12px 0 22px}
 }
 .card .hd .ico{color:#a855f7;margin-left:6px;font-size:16px}
 
-/* ===== Inputs ===== */
 label{display:block;color:#9ca3af;font-size:12px;margin-bottom:6px;font-weight:500}
 input,select{
   width:100%;padding:12px 14px;
@@ -221,7 +311,6 @@ input,select{
 input:focus,select:focus{outline:none;border-color:#7c3aed;box-shadow:0 0 0 3px rgba(124,58,237,.18)}
 input::placeholder{color:#3f3f46;font-style:italic}
 
-/* ===== Buttons ===== */
 button{
   padding:11px 20px;background:linear-gradient(135deg,#7c3aed,#a855f7);
   color:#fff;border:none;border-radius:10px;
@@ -237,12 +326,10 @@ button.red{background:linear-gradient(135deg,#b91c1c,#ef4444);box-shadow:0 4px 1
 button.red:hover:not(:disabled){box-shadow:0 8px 24px rgba(239,68,68,.5)}
 button.wide{width:100%}
 
-/* ===== Rows ===== */
 .r{display:flex;gap:8px;align-items:stretch;margin-bottom:10px}
 .r input,.r select{margin:0;flex:1;min-width:0}
 .r button{flex-shrink:0}
 
-/* ===== Item ===== */
 .item{
   background:#16161f;padding:14px 16px;border-radius:10px;
   margin-bottom:8px;cursor:pointer;border:1px solid transparent;
@@ -255,7 +342,6 @@ button.wide{width:100%}
 .item .arrow{color:#52525b;font-size:18px;transition:all .15s;flex-shrink:0}
 .item:hover .arrow{color:#a855f7}
 
-/* ===== Menu ===== */
 .menu-btn{
   width:100%;background:#16161f;color:#e4e4e7;
   border:1px solid #262a3a;border-radius:12px;
@@ -276,7 +362,6 @@ button.wide{width:100%}
 .menu-btn.danger:hover{border-color:#ef4444;background:rgba(239,68,68,.06);box-shadow:0 4px 16px rgba(239,68,68,.2)}
 .menu-btn.danger:hover .arrow{color:#ef4444}
 
-/* ===== Progress ===== */
 .p{height:5px;background:#16161f;border-radius:3px;overflow:hidden;margin:14px 0}
 .p i{display:block;height:100%;background:linear-gradient(90deg,#7c3aed,#a855f7,#c084fc);width:0;transition:width .15s;box-shadow:0 0 12px rgba(168,85,247,.6)}
 .st{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
@@ -288,7 +373,6 @@ button.wide{width:100%}
 .st small{color:#6b7280;font-size:11px;margin-top:2px;display:block}
 .time{text-align:center;font-size:11px;color:#6b7280;margin-top:8px;font-family:monospace;direction:ltr}
 
-/* ===== Log ===== */
 .lg{
   background:#000;border:1px solid #1a1a24;border-radius:10px;
   padding:12px;font:11px/1.55 'Courier New',monospace;
@@ -300,20 +384,16 @@ button.wide{width:100%}
 .lg .er{color:#ef4444}
 .lg .in{color:#a855f7}
 
-/* ===== Msg ===== */
 .msg{font-size:12px;color:#71717a;margin-top:8px;text-align:center;min-height:18px}
 .msg.ok{color:#4ade80}
 .msg.er{color:#ef4444}
 
-/* ===== Hidden ===== */
 .h{display:none!important}
 
-/* ===== Mobile: prevent input zoom ===== */
 @media(max-width:700px){
   input,select{font-size:16px}
 }
 
-/* ===== Responsive ===== */
 @media(min-width:700px){
   body{padding:36px 24px}
   .w{max-width:780px}
@@ -326,7 +406,6 @@ button.wide{width:100%}
   .w{max-width:820px}
 }
 
-/* ===== Scrollbar ===== */
 ::-webkit-scrollbar{width:8px;height:8px}
 ::-webkit-scrollbar-track{background:#06060c}
 ::-webkit-scrollbar-thumb{background:#2a2a3a;border-radius:4px}
@@ -344,6 +423,11 @@ button.wide{width:100%}
   <div class="tg">
     <a href="https://t.me/Grh_shr7" target="_blank">✈ t.me/Grh_shr7</a>
   </div>
+  <div>
+    <button class="install-btn" id="installBtn" onclick="installApp()" style="display:none">
+      <span class="ic">📲</span> تثبيت التطبيق
+    </button>
+  </div>
 </header>
 
 <div class="scr on" id="scr-token">
@@ -351,7 +435,7 @@ button.wide{width:100%}
     <div class="hd"><span><span class="ico">🔑</span> التوكن</span></div>
     <label>Bot Token</label>
     <div class="r">
-      <input type="password" id="tk" placeholder="الصق التوكن هنا" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <input type="password" id="tk" name="password" placeholder="الصق التوكن هنا" autocomplete="current-password" autocapitalize="off" spellcheck="false">
       <button onclick="connect()" id="connectBtn">اتصال</button>
     </div>
     <div class="msg" id="tokenMsg"></div>
@@ -377,51 +461,22 @@ button.wide{width:100%}
   </div>
   <div class="card">
     <div class="hd"><span><span class="ico">⚡</span> <span id="menuServerName"></span></span></div>
-
     <button class="menu-btn danger" onclick="go('action-delete')">
-      <span class="lbl">
-        <span class="ico">🗑️</span>
-        <span class="txt">
-          <span>حذف جميع الرومات والرتب</span>
-          <small>لا رجعة — تأكيد بـ 1234</small>
-        </span>
-      </span>
+      <span class="lbl"><span class="ico">🗑️</span><span class="txt"><span>حذف جميع الرومات والرتب</span><small>لا رجعة — تأكيد بـ 1234</small></span></span>
       <span class="arrow">←</span>
     </button>
-
     <button class="menu-btn" onclick="go('action-create')">
-      <span class="lbl">
-        <span class="ico">➕</span>
-        <span class="txt">
-          <span>إنشاء رومات</span>
-          <small>اسم + رسالة + عدد</small>
-        </span>
-      </span>
+      <span class="lbl"><span class="ico">➕</span><span class="txt"><span>إنشاء رومات</span><small>اسم + رسالة + عدد — ترتيب تلقائي</small></span></span>
       <span class="arrow">←</span>
     </button>
-
     <button class="menu-btn" onclick="go('action-rename')">
-      <span class="lbl">
-        <span class="ico">✏️</span>
-        <span class="txt">
-          <span>إعادة تسمية الرومات</span>
-          <small>كل الرومات بنمط واحد</small>
-        </span>
-      </span>
+      <span class="lbl"><span class="ico">✏️</span><span class="txt"><span>إعادة تسمية الرومات</span><small>كل الرومات بنمط واحد — ترتيب تلقائي</small></span></span>
       <span class="arrow">←</span>
     </button>
-
     <button class="menu-btn" onclick="go('action-broadcast')">
-      <span class="lbl">
-        <span class="ico">📢</span>
-        <span class="txt">
-          <span>إرسال نص لكل الرومات</span>
-          <small>N مرة لكل روم نصي</small>
-        </span>
-      </span>
+      <span class="lbl"><span class="ico">📢</span><span class="txt"><span>إرسال نص لكل الرومات</span><small>N مرة لكل روم نصي</small></span></span>
       <span class="arrow">←</span>
     </button>
-
   </div>
 </div>
 
@@ -534,11 +589,60 @@ let timerId = null;
 const PARALLEL = 8;
 const BATCH_DELAY = 120;
 const MSG_DELAY = 150;
+const REORDER_BATCH = 4;
 
-function go(screen) {
-  if (screen !== "progress") {
-    STOP = false;
+// ===== PWA =====
+let deferredPrompt = null;
+
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('installBtn').style.display = 'inline-flex';
+});
+
+window.addEventListener('appinstalled', () => {
+  document.getElementById('installBtn').style.display = 'none';
+});
+
+function installApp() {
+  if (!deferredPrompt) {
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+    const isAndroid = /Android/.test(navigator.userAgent);
+    let msg;
+    if (isIOS) {
+      msg = '📲 للتثبيت على iPhone:\n\n1. اضغط زر المشاركة (□↗) في Safari\n2. اختر "إضافة إلى الشاشة الرئيسية"\n3. اضغط "إضافة"';
+    } else if (isAndroid) {
+      msg = '📲 للتثبيت على Android:\n\n1. اضغط القائمة (⋮) في Chrome\n2. اختر "إضافة إلى الشاشة الرئيسية" أو "تثبيت التطبيق"';
+    } else {
+      msg = '📲 للتثبيت على الكمبيوتر:\n\nChrome/Edge: اضغط أيقونة ⊕ في شريط العنوان\nأو: القائمة (⋮) → "تثبيت NOX"';
+    }
+    alert(msg);
+    return;
   }
+  deferredPrompt.prompt();
+  deferredPrompt.userChoice.then(({ outcome }) => {
+    deferredPrompt = null;
+    if (outcome === 'accepted') {
+      document.getElementById('installBtn').style.display = 'none';
+    }
+  });
+}
+
+// Show on iOS always
+if (/iPad|iPhone|iPod/.test(navigator.userAgent)) {
+  document.getElementById('installBtn').style.display = 'inline-flex';
+}
+
+// Register SW
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
+  });
+}
+
+// ===== UI =====
+function go(screen) {
+  if (screen !== "progress") STOP = false;
   document.querySelectorAll(".scr").forEach(s => s.classList.remove("on"));
   const el = document.getElementById("scr-" + screen);
   if (el) el.classList.add("on");
@@ -552,9 +656,7 @@ function log(msg, cls) {
   if (cls) d.className = cls;
   d.textContent = msg;
   box.appendChild(d);
-  while (box.children.length > 500) {
-    box.removeChild(box.firstChild);
-  }
+  while (box.children.length > 500) box.removeChild(box.firstChild);
   box.scrollTop = box.scrollHeight;
 }
 
@@ -570,7 +672,6 @@ function prog(pct) {
 
 function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 
-// ===== Progress Back Button =====
 function progressBackClick() {
   if (RUNNING) {
     if (!STOP) {
@@ -588,7 +689,6 @@ function updateProgBack() {
   const icon = document.getElementById("progBackIcon");
   const label = document.getElementById("progBackLabel");
   if (!btn || !icon || !label) return;
-
   if (RUNNING) {
     btn.classList.add("stop-mode");
     if (STOP) {
@@ -642,7 +742,6 @@ function stopIfNeeded() {
   return false;
 }
 
-// ===== API =====
 async function api(method, path, body = null, retries = 4) {
   const opts = {
     method,
@@ -735,15 +834,54 @@ async function fetchChannels() {
   return await api("GET", `/guilds/${G.id}/channels`);
 }
 
+// ===== REORDER (auto after create/rename) =====
+async function reorderByPrefix(prefix) {
+  try {
+    const chans = await api("GET", `/guilds/${G.id}/channels`);
+    const escaped = prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const pattern = new RegExp("^" + escaped + "-(\\d+)$");
+    const ours = [];
+    for (const c of chans) {
+      const m = c.name.match(pattern);
+      if (m) ours.push({ num: parseInt(m[1]), id: c.id, position: c.position || 0, type: c.type });
+    }
+    if (ours.length < 2) return;
+
+    ours.sort((a, b) => a.num - b.num);
+
+    let inOrder = true;
+    for (let i = 1; i < ours.length; i++) {
+      if (ours[i].position < ours[i-1].position) { inOrder = false; break; }
+    }
+    if (inOrder) {
+      log(`✓ الترتيب صحيح (${ours.length} روم)`, "ok");
+      return;
+    }
+
+    log(`إعادة ترتيب ${ours.length} روم...`, "in");
+    const oursIds = new Set(ours.map(o => o.id));
+    const others = chans.filter(c => !oursIds.has(c.id));
+    const base = others.length > 0 ? Math.max(0, ...others.map(c => c.position || 0)) : -1;
+
+    for (let i = 0; i < ours.length; i += REORDER_BATCH) {
+      if (STOP) return;
+      const batch = ours.slice(i, i + REORDER_BATCH);
+      await Promise.all(batch.map((c, k) =>
+        api("PATCH", `/channels/${c.id}`, { position: base + 1 + i + k }).catch(() => {})
+      ));
+      await sleep(80);
+    }
+    log(`✓ رُتّب ${ours.length} روم`, "ok");
+  } catch (e) {
+    log(`ترتيب: ${e.message}`, "er");
+  }
+}
+
 // ===== DELETE ALL =====
 async function runDelete() {
   const code = document.getElementById("delCode").value.trim();
   const msg = document.getElementById("delMsg");
-  if (code !== "1234") {
-    msg.textContent = "اكتب 1234 للتأكيد";
-    msg.className = "msg er";
-    return;
-  }
+  if (code !== "1234") { msg.textContent = "اكتب 1234 للتأكيد"; msg.className = "msg er"; return; }
   msg.textContent = "";
   openProgress("حذف الكل");
 
@@ -755,10 +893,7 @@ async function runDelete() {
     ]);
     const delRoles = (roles || []).filter(r => r.name !== "@everyone" && !r.managed);
     const total = chans.length + delRoles.length;
-    if (total === 0) {
-      log("لا شيء للحذف", "er");
-      return;
-    }
+    if (total === 0) { log("لا شيء للحذف", "er"); return; }
     log(`رومات: ${chans.length}  |  رتب: ${delRoles.length}`, "in");
 
     let ok = 0, fail = 0, done = 0;
@@ -852,6 +987,12 @@ async function runCreate() {
       await sleep(BATCH_DELAY);
     }
     log(`✓ اكتمل: ${ok} نجح، ${fail} فشل`, "ok");
+
+    // ===== AUTO-REORDER =====
+    if (ok > 0 && !STOP) {
+      await sleep(400);
+      await reorderByPrefix(name);
+    }
   } catch (e) {
     log(`✗ ${e.message}`, "er");
   } finally {
@@ -869,10 +1010,7 @@ async function runRename() {
   openProgress("إعادة تسمية");
   try {
     const chans = await fetchChannels();
-    if (!chans.length) {
-      log("لا رومات", "er");
-      return;
-    }
+    if (!chans.length) { log("لا رومات", "er"); return; }
     log(`تسمية ${chans.length} روم إلى ${name}-N`, "in");
 
     let ok = 0, fail = 0, done = 0;
@@ -905,6 +1043,11 @@ async function runRename() {
       await sleep(BATCH_DELAY);
     }
     log(`✓ اكتمل: ${ok} نجح، ${fail} فشل`, "ok");
+
+    if (ok > 0 && !STOP) {
+      await sleep(400);
+      await reorderByPrefix(name);
+    }
   } catch (e) {
     log(`✗ ${e.message}`, "er");
   } finally {
@@ -925,10 +1068,7 @@ async function runBroadcast() {
   try {
     const chans = await fetchChannels();
     const textChans = chans.filter(c => c.type === 0);
-    if (!textChans.length) {
-      log("لا رومات نصية", "er");
-      return;
-    }
+    if (!textChans.length) { log("لا رومات نصية", "er"); return; }
     const total = textChans.length * times;
     log(`بث ${times}x إلى ${textChans.length} روم = ${total} رسالة`, "in");
 
