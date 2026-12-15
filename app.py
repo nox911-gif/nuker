@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""NOX — Discord proxy. Vercel-ready."""
+"""NOX — Discord proxy. Vercel-safe."""
 import os
 import time
 from pathlib import Path
@@ -14,23 +14,17 @@ DISCORD = "https://discord.com/api/v10"
 ALLOWED = ["GET", "POST", "PATCH", "DELETE", "OPTIONS"]
 BASE_DIR = Path(__file__).parent
 PUBLIC_DIR = BASE_DIR / "public"
-app.config["MAX_CONTENT_LENGTH"] = 4 * 1024 * 1024
 
-TIMEOUT = 10
-RETRIES = 2
-UA = "DiscordBot (nox, 1.0)"
+# Vercel: 10s limit — اترك هامش 4s
+TIMEOUT = 6
+RETRIES = 1
+MAX_BODY = 4 * 1024 * 1024
+app.config["MAX_CONTENT_LENGTH"] = MAX_BODY
 
 
 def _public_dir() -> Path:
-    """أين index.html — يدعم Vercel + المحلي."""
-    candidates = [
-        PUBLIC_DIR,
-        BASE_DIR / "public",
-        Path("/var/task/public"),
-        Path(os.getcwd()) / "public",
-        BASE_DIR,
-    ]
-    for c in candidates:
+    for c in [PUBLIC_DIR, BASE_DIR, Path("/var/task/public"),
+              Path(os.getcwd()) / "public"]:
         try:
             if (c / "index.html").exists():
                 return c
@@ -47,85 +41,84 @@ def cors(resp):
     return resp
 
 
-# ==================== الصفحة الرئيسية ====================
 @app.route("/")
 def index():
     d = _public_dir()
     if (d / "index.html").exists():
         return send_from_directory(d, "index.html")
-    return jsonify({
-        "ok": True,
-        "name": "NOX",
-        "tg": NOX_TG,
-        "note": "index.html not found — put it in public/",
-    })
+    return jsonify({"ok": True, "tg": NOX_TG, "note": "index.html missing"})
 
 
-# ==================== فحص الصحة ====================
 @app.route("/health")
 def health():
     d = _public_dir()
     return jsonify({
         "ok": True,
         "tg": NOX_TG,
-        "version": "1.0",
-        "public_dir": str(d),
+        "version": "1.1",
         "index_exists": (d / "index.html").exists(),
     })
 
 
-# ==================== الوسيط ====================
 @app.route("/api/<path:path>", methods=ALLOWED)
 def proxy(path):
     if request.method == "OPTIONS":
         return "", 204
 
     url = f"{DISCORD}/{path}"
+    auth = request.headers.get("Authorization", "")
+    ct = (request.content_type or "").lower()
+    t0 = time.time()
 
-    # multipart (رفع ملف)
-    if request.content_type and "multipart" in request.content_type:
+    # multipart (رفع)
+    if "multipart" in ct:
         files = {}
         data = {}
         for k, v in request.files.items():
             files[k] = (v.filename, v.stream, v.content_type)
         for k in request.form:
             data[k] = request.form[k]
-        headers = {}
-        auth = request.headers.get("Authorization", "")
-        if auth:
-            headers["Authorization"] = auth
+        headers = {"Authorization": auth} if auth else {}
         try:
             r = requests.post(url, headers=headers, files=files,
-                              data=data, timeout=TIMEOUT + 10)
+                              data=data, timeout=TIMEOUT + 5)
+        except requests.Timeout:
+            return jsonify({"error": "timeout", "elapsed": round(time.time() - t0, 2)}), 504
         except requests.RequestException as e:
-            return jsonify({"error": str(e)}), 502
+            return jsonify({"error": str(e)[:100]}), 502
     else:
         headers = {"Content-Type": "application/json"}
-        auth = request.headers.get("Authorization", "")
         if auth:
             headers["Authorization"] = auth
+        # حوّل ImmutableMultiDict إلى dict عادي
+        params = dict(request.args) if request.args else None
+        body = request.get_data() if request.data else None
+
         r = None
-        for attempt in range(RETRIES):
+        for attempt in range(RETRIES + 1):
             try:
                 r = requests.request(
                     request.method, url, headers=headers,
-                    data=request.get_data() or None,
-                    params=request.args, timeout=TIMEOUT,
+                    data=body, params=params,
+                    timeout=TIMEOUT, allow_redirects=False,
                 )
                 break
+            except requests.Timeout:
+                if attempt == RETRIES:
+                    return jsonify({"error": "timeout", "elapsed": round(time.time() - t0, 2)}), 504
+                time.sleep(0.2)
             except requests.RequestException as e:
-                if attempt == RETRIES - 1:
-                    return jsonify({"error": str(e)}), 502
-                time.sleep(0.3)
+                if attempt == RETRIES:
+                    return jsonify({"error": str(e)[:100]}), 502
+                time.sleep(0.2)
         if r is None:
             return jsonify({"error": "no response"}), 502
 
-    # rate limit — مرّرها للعميل
+    # pass-through
     if r.status_code == 429:
-        retry = r.headers.get("Retry-After", "2")
         resp = Response(r.content, status=429,
                         content_type=r.headers.get("Content-Type", "application/json"))
-        resp.headers["Retry-After"] = retry
+        resp.headers["Retry-After"] = r.headers.get("Retry-After", "2")
         return resp
 
     return Response(
@@ -135,29 +128,7 @@ def proxy(path):
     )
 
 
-# ==================== معالج 404 ====================
-@app.errorhandler(404)
-def not_found(e):
-    return jsonify({
-        "error": "not found",
-        "path": request.path,
-        "note": "API under /api/*, dashboard at /",
-    }), 404
-
-
-# ==================== معالج 500 ====================
-@app.errorhandler(500)
-def server_error(e):
-    return jsonify({"error": "server error", "detail": str(e)}), 500
-
-
-# ==================== التشغيل المحلي ====================
 if __name__ == "__main__":
-    print("=" * 52)
-    print("  NOX  —  " + NOX_TG)
-    print("=" * 52)
-    print("  http://127.0.0.1:5001")
-    print("  public dir:", _public_dir())
-    print("  index.html:", (_public_dir() / "index.html").exists())
-    print("=" * 52)
+    print("NOX —", NOX_TG)
+    print("http://127.0.0.1:5001")
     app.run(host="0.0.0.0", port=5001, debug=False, threaded=True)
