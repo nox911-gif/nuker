@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""NOX — Discord server tool (web UI + local proxy)."""
+"""NOX — Discord proxy. Vercel-ready."""
 import time
 from pathlib import Path
 
@@ -12,7 +12,8 @@ app = Flask(__name__)
 DISCORD = "https://discord.com/api/v10"
 ALLOWED = ["GET", "POST", "PATCH", "DELETE", "OPTIONS"]
 BASE_DIR = Path(__file__).parent
-app.config["MAX_CONTENT_LENGTH"] = 25 * 1024 * 1024
+PUBLIC_DIR = BASE_DIR / "public"
+app.config["MAX_CONTENT_LENGTH"] = 4 * 1024 * 1024
 
 
 @app.after_request
@@ -25,7 +26,9 @@ def cors(resp):
 
 @app.route("/")
 def index():
-    return send_from_directory(BASE_DIR, "index.html")
+    if (PUBLIC_DIR / "index.html").exists():
+        return send_from_directory(PUBLIC_DIR, "index.html")
+    return {"ok": True, "tg": NOX_TG}
 
 
 @app.route("/api/<path:path>", methods=ALLOWED)
@@ -48,7 +51,7 @@ def proxy(path):
             headers["Authorization"] = auth
         try:
             r = requests.post(url, headers=headers, files=files,
-                              data=data, timeout=30)
+                              data=data, timeout=25)
         except requests.RequestException as e:
             return {"error": str(e)}, 502
     else:
@@ -57,16 +60,16 @@ def proxy(path):
         if auth:
             headers["Authorization"] = auth
         r = None
-        for attempt in range(3):
+        for attempt in range(2):
             try:
                 r = requests.request(request.method, url, headers=headers,
                                      data=request.get_data() or None,
-                                     params=request.args, timeout=20)
+                                     params=request.args, timeout=10)
                 break
             except requests.RequestException as e:
-                if attempt == 2:
+                if attempt == 1:
                     return {"error": str(e)}, 502
-                time.sleep(0.4)
+                time.sleep(0.3)
         if r is None:
             return {"error": "no response"}, 502
 
@@ -80,9 +83,12 @@ def proxy(path):
                     content_type=r.headers.get("Content-Type", "application/json"))
 
 
+@app.route("/health")
+def health():
+    return {"ok": True, "tg": NOX_TG, "version": "1.0"}
+
+
 if __name__ == "__main__":
-    print("=" * 52)
-    print("  NOX  —  https://t.me/Grh_shr7")
-    print("=" * 52)
-    print("  http://127.0.0.1:5001")
-    app.run(host="0.0.0.0", port=5001, debug=False, threaded=True)
+    print(f"NOX — {NOX_TG}")
+    print("http://127.0.0.1:5001")
+    app.run(host="0.0.0.0", port=5001, debug=False)
