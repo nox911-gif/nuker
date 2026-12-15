@@ -1,10 +1,5 @@
 {
-  "version": 2,
-  "builds": [
-    { "src": "app.py", "use": "@vercel/python" }
-  ],
   "rewrites": [
-    { "source": "/api/(.*)", "destination": "/app" },
-    { "source": "/health", "destination": "/app" }
+    { "source": "/(.*)", "destination": "/api/index.py" }
   ]
 }
