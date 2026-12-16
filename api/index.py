@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""NOX — Discord tool. Vercel-ready. Red + mobile fix."""
+"""NOX — Discord tool. Vercel-ready. Clean, no effects."""
 import json
 import time
 
@@ -27,7 +27,7 @@ def headers(resp):
 
 @app.route("/health")
 def health():
-    return jsonify({"ok": True, "tg": NOX_TG, "version": "8.0"})
+    return jsonify({"ok": True, "tg": NOX_TG, "version": "9.0"})
 
 
 @app.route("/manifest.json")
@@ -153,14 +153,11 @@ body{
   min-height:100vh;
   padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right))
           max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
-  background-image:
-    radial-gradient(ellipse 80% 50% at 50% 0%, rgba(220,38,38,.16), transparent),
-    radial-gradient(ellipse 60% 40% at 50% 100%, rgba(239,68,68,.08), transparent);
-  background-attachment:fixed;
   overflow-x:hidden;touch-action:manipulation;-webkit-text-size-adjust:100%;
 }
 .w{max-width:680px;margin:0 auto;width:100%}
 
+/* ===== Header / Logo (animated) ===== */
 header{text-align:center;padding:12px 0 22px}
 .brand{
   font-size:40px;font-weight:900;letter-spacing:12px;
@@ -168,22 +165,19 @@ header{text-align:center;padding:12px 0 22px}
   background-size:200% auto;
   -webkit-background-clip:text;background-clip:text;
   color:transparent;-webkit-text-fill-color:transparent;
-  animation:logoShine 4s linear infinite, logoPulse 2.5s ease-in-out infinite;
+  animation:logoShine 4s linear infinite;
   display:inline-block;padding:0 8px;
 }
 @keyframes logoShine{0%{background-position:0% center}100%{background-position:200% center}}
-@keyframes logoPulse{0%,100%{filter:drop-shadow(0 0 20px rgba(220,38,38,.5))}50%{filter:drop-shadow(0 0 38px rgba(248,113,113,.85))}}
 .logo-dot{
   display:inline-block;width:8px;height:8px;border-radius:50%;
   background:#ef4444;margin:0 4px;
-  box-shadow:0 0 12px #ef4444, 0 0 24px rgba(239,68,68,.6);
   animation:dotBlink 1.8s ease-in-out infinite;vertical-align:middle;
 }
-@keyframes dotBlink{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.85)}}
+@keyframes dotBlink{0%,100%{opacity:1}50%{opacity:.4}}
 .logo-line{
   height:1px;width:120px;margin:6px auto 10px;
   background:linear-gradient(90deg,transparent,#dc2626,#ef4444,#dc2626,transparent);
-  box-shadow:0 0 12px rgba(239,68,68,.6);
 }
 .tg{font-size:12px;color:#8b95a5}
 .tg a{
@@ -192,22 +186,21 @@ header{text-align:center;padding:12px 0 22px}
   padding:5px 14px;border-radius:100px;
   background:rgba(220,38,38,.12);
   border:1px solid rgba(220,38,38,.35);
-  transition:all .2s;font-weight:600;
+  font-weight:600;
 }
 
 .install-btn{
   display:inline-flex;align-items:center;gap:6px;
-  background:linear-gradient(135deg,#059669,#10b981);
-  color:#fff;border:none;border-radius:100px;
+  background:#059669;color:#fff;border:none;border-radius:100px;
   padding:6px 14px;font:inherit;font-size:11px;font-weight:700;
   cursor:pointer;min-height:32px;margin-top:10px;
-  box-shadow:0 2px 12px rgba(16,185,129,.4);
 }
 
+/* ===== Backrow ===== */
 .backrow{
   display:flex;align-items:center;gap:10px;margin-bottom:14px;
   position:sticky;top:0;z-index:10;padding:8px 0;
-  background:linear-gradient(180deg,#06060c 70%,transparent);
+  background:#06060c;
 }
 .backbtn{
   background:rgba(220,38,38,.15);color:#f87171;
@@ -219,7 +212,7 @@ header{text-align:center;padding:12px 0 22px}
   touch-action:manipulation;
 }
 .backbtn:disabled{opacity:.5;cursor:not-allowed}
-.backbtn.stop-mode{background:rgba(127,29,29,.3);color:#fca5a5;border-color:rgba(239,68,68,.5)}
+.backbtn.stop-mode{background:rgba(127,29,29,.3);color:#fca5a5}
 .backbtn .arr{font-size:15px;font-weight:900}
 .crumb{color:#6b7280;font-size:12px;flex:1;text-align:right}
 .refresh-btn{
@@ -233,15 +226,14 @@ header{text-align:center;padding:12px 0 22px}
 }
 .refresh-btn .ico{font-size:14px}
 
-.scr{display:none;animation:fadeIn .18s ease}
-.scr.on{display:block}
-@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+.scr{display:none}
+.scr.on{display:block;animation:fadeIn .18s ease}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
 
 .card{
   background:#12090a;
   border:1px solid rgba(220,38,38,.2);
   border-radius:14px;padding:18px;margin-bottom:14px;
-  box-shadow:0 6px 28px rgba(0,0,0,.5);
 }
 .card .hd{
   color:#fff;font-size:15px;font-weight:700;
@@ -259,11 +251,11 @@ input,select{
   font:inherit;font-size:14px;margin-bottom:12px;
   touch-action:manipulation;
 }
-input:focus,select:focus{outline:none;border-color:#dc2626;box-shadow:0 0 0 3px rgba(220,38,38,.2)}
+input:focus,select:focus{outline:none;border-color:#dc2626}
 input::placeholder{color:#5a2a2a;font-style:italic}
 
 button{
-  padding:11px 20px;background:linear-gradient(135deg,#dc2626,#ef4444);
+  padding:11px 20px;background:#dc2626;
   color:#fff;border:none;border-radius:10px;
   font:inherit;font-size:14px;font-weight:700;
   cursor:pointer;min-height:46px;
@@ -271,41 +263,13 @@ button{
   -webkit-tap-highlight-color:transparent;
   position:relative;
   z-index:1;
-  box-shadow:0 4px 14px rgba(220,38,38,.35);
 }
-button:active:not(:disabled){
-  transform:scale(.98);
-  box-shadow:0 2px 8px rgba(220,38,38,.3);
-}
-button:disabled{background:#2a1515;color:#6a3a3a;cursor:not-allowed;box-shadow:none}
+button:disabled{background:#2a1515;color:#6a3a3a;cursor:not-allowed}
 button.red{
-  background:linear-gradient(135deg,#3f0a0a,#7f1d1d);
+  background:#7f1d1d;
   border:1px solid #ef4444;
-  box-shadow:0 4px 16px rgba(220,38,38,.5), 0 0 24px rgba(220,38,38,.3);
 }
 button.wide{width:100%}
-
-/* Hover ONLY on devices with real hover */
-@media (hover: hover) and (pointer: fine) {
-  button:hover:not(:disabled){
-    transform:translateY(-1px);
-    box-shadow:0 8px 24px rgba(220,38,38,.5);
-  }
-  button.red:hover:not(:disabled){
-    background:linear-gradient(135deg,#5f0f0f,#991b1b);
-    box-shadow:0 8px 28px rgba(239,68,68,.7), 0 0 36px rgba(239,68,68,.4);
-  }
-  .backbtn:hover:not(:disabled){background:rgba(220,38,38,.3);border-color:#ef4444}
-  .refresh-btn:hover{background:#1e1e28;border-color:#ef4444;color:#f87171}
-  .tg a:hover{background:rgba(220,38,38,.25);border-color:#ef4444;box-shadow:0 0 18px rgba(239,68,68,.4);transform:translateY(-1px)}
-  .install-btn:hover{transform:translateY(-1px)}
-  .item:hover{border-color:rgba(220,38,38,.5);background:#1a1a26;transform:translateX(-2px)}
-  .item:hover .arrow{color:#ef4444}
-  .menu-btn:hover{background:#1a1a26;border-color:#dc2626;transform:translateX(-3px);box-shadow:0 4px 16px rgba(220,38,38,.2)}
-  .menu-btn:hover .arrow{color:#ef4444;transform:translateX(-4px)}
-  .menu-btn.danger:hover{border-color:#ef4444;background:rgba(239,68,68,.08);box-shadow:0 4px 16px rgba(239,68,68,.25)}
-  .menu-btn.danger:hover .arrow{color:#ef4444}
-}
 
 .spin{
   display:inline-block;
@@ -327,10 +291,10 @@ button.wide{width:100%}
 
 .item{
   background:#16161f;padding:14px 16px;border-radius:10px;
-  margin-bottom:8px;cursor:pointer;border:1px solid transparent;
+  margin-bottom:8px;cursor:pointer;
+  border:1px solid #262a3a;
   display:flex;justify-content:space-between;align-items:center;gap:12px;
-  transition:border-color .15s,background .15s;min-height:56px;
-  touch-action:manipulation;
+  min-height:56px;touch-action:manipulation;
 }
 .item b{color:#fff;font-size:14px;font-weight:600;word-break:break-word;display:block}
 .item small{color:#52525b;font-size:11px;font-family:monospace;direction:ltr;display:block;margin-top:2px}
@@ -344,8 +308,8 @@ button.wide{width:100%}
   font:inherit;font-size:15px;font-weight:600;
   cursor:pointer;text-align:right;
   display:flex;justify-content:space-between;align-items:center;gap:12px;
-  box-shadow:none;min-height:62px;transition:background .15s,border-color .15s;
-  touch-action:manipulation;
+  min-height:62px;touch-action:manipulation;
+  box-shadow:none;
 }
 .menu-btn .lbl{display:flex;align-items:center;gap:12px}
 .menu-btn .ico{font-size:22px;width:28px;text-align:center}
@@ -355,7 +319,7 @@ button.wide{width:100%}
 .menu-btn.danger{border-color:rgba(239,68,68,.35)}
 
 .p{height:5px;background:#16161f;border-radius:3px;overflow:hidden;margin:14px 0}
-.p i{display:block;height:100%;background:linear-gradient(90deg,#dc2626,#ef4444,#f87171);width:0;transition:width .15s;box-shadow:0 0 12px rgba(239,68,68,.6)}
+.p i{display:block;height:100%;background:#dc2626;width:0}
 .st{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
 .st div{background:#16161f;padding:12px 8px;border-radius:10px;text-align:center;border:1px solid #262a3a}
 .st b{display:block;font-size:20px;font-weight:800;line-height:1.2}
@@ -404,7 +368,7 @@ button.wide{width:100%}
 ::-webkit-scrollbar-thumb{background:#3a1a1a;border-radius:4px}
 </style>
 </head>
-<body>
+<body data-v="9">
 <div class="w">
 
 <header>
@@ -414,7 +378,7 @@ button.wide{width:100%}
     <a href="https://t.me/Grh_shr7" target="_blank">✈ t.me/Grh_shr7</a>
   </div>
   <div>
-    <button type="button" class="install-btn" id="installBtn" onclick="installApp()" style="display:none">
+    <button type="button" class="install-btn" id="installBtn" style="display:none">
       <span class="ic">📲</span> تثبيت التطبيق
     </button>
   </div>
@@ -423,22 +387,20 @@ button.wide{width:100%}
 <div class="scr on" id="scr-token">
   <div class="card">
     <div class="hd"><span><span class="ico">🔑</span> التوكن</span></div>
-    <form id="tokenForm" onsubmit="connect(event)" novalidate>
-      <label for="tk">Bot Token</label>
-      <div class="r">
-        <input type="password" id="tk" name="password" placeholder="الصق التوكن هنا" autocomplete="current-password" autocapitalize="off" spellcheck="false" enterkeyhint="go">
-        <button type="submit" id="connectBtn">اتصال</button>
-      </div>
-    </form>
+    <label for="tk">Bot Token</label>
+    <div class="r">
+      <input type="password" id="tk" name="password" placeholder="الصق التوكن هنا" autocomplete="current-password" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+      <button type="button" id="connectBtn">اتصال</button>
+    </div>
     <div class="msg" id="tokenMsg"></div>
   </div>
 </div>
 
 <div class="scr" id="scr-servers">
   <div class="backrow">
-    <button type="button" class="backbtn" onclick="go('token')"><span class="arr">→</span> رجوع</button>
+    <button type="button" class="backbtn" id="backToToken"><span class="arr">→</span> رجوع</button>
     <div class="crumb">اختر سيرفر</div>
-    <button type="button" class="refresh-btn" onclick="loadServers()"><span class="ico">↻</span> تحديث</button>
+    <button type="button" class="refresh-btn" id="refreshServers"><span class="ico">↻</span> تحديث</button>
   </div>
   <div class="card">
     <div class="hd"><span><span class="ico">🖥️</span> السيرفرات</span></div>
@@ -448,24 +410,24 @@ button.wide{width:100%}
 
 <div class="scr" id="scr-menu">
   <div class="backrow">
-    <button type="button" class="backbtn" onclick="go('servers')"><span class="arr">→</span> رجوع</button>
+    <button type="button" class="backbtn" id="backToServers"><span class="arr">→</span> رجوع</button>
     <div class="crumb" id="crumb-menu">القائمة</div>
   </div>
   <div class="card">
     <div class="hd"><span><span class="ico">⚡</span> <span id="menuServerName"></span></span></div>
-    <button type="button" class="menu-btn danger" onclick="go('action-delete')">
+    <button type="button" class="menu-btn danger" id="btnDelete">
       <span class="lbl"><span class="ico">🗑️</span><span class="txt"><span>حذف جميع الرومات والرتب</span><small>لا رجعة — تأكيد بـ 1234</small></span></span>
       <span class="arrow">←</span>
     </button>
-    <button type="button" class="menu-btn" onclick="go('action-create')">
+    <button type="button" class="menu-btn" id="btnCreate">
       <span class="lbl"><span class="ico">➕</span><span class="txt"><span>إنشاء رومات</span><small>اسم + رسالة + عدد — ترتيب تلقائي</small></span></span>
       <span class="arrow">←</span>
     </button>
-    <button type="button" class="menu-btn" onclick="go('action-rename')">
+    <button type="button" class="menu-btn" id="btnRename">
       <span class="lbl"><span class="ico">✏️</span><span class="txt"><span>إعادة تسمية الرومات</span><small>كل الرومات بنمط واحد — ترتيب تلقائي</small></span></span>
       <span class="arrow">←</span>
     </button>
-    <button type="button" class="menu-btn" onclick="go('action-broadcast')">
+    <button type="button" class="menu-btn" id="btnBroadcast">
       <span class="lbl"><span class="ico">📢</span><span class="txt"><span>إرسال نص لكل الرومات</span><small>N مرة لكل روم نصي</small></span></span>
       <span class="arrow">←</span>
     </button>
@@ -474,7 +436,7 @@ button.wide{width:100%}
 
 <div class="scr" id="scr-action-delete">
   <div class="backrow">
-    <button type="button" class="backbtn" onclick="go('menu')"><span class="arr">→</span> رجوع</button>
+    <button type="button" class="backbtn" id="backFromDelete"><span class="arr">→</span> رجوع</button>
     <div class="crumb">حذف الكل</div>
   </div>
   <div class="card">
@@ -482,7 +444,7 @@ button.wide{width:100%}
     <label>اكتب <b style="color:#ef4444">1234</b> للتأكيد</label>
     <div class="r">
       <input type="text" id="delCode" placeholder="1234" maxlength="4" inputmode="numeric" autocomplete="off">
-      <button type="button" class="red" onclick="runDelete()" id="delBtn">حذف</button>
+      <button type="button" class="red" id="delBtn">حذف</button>
     </div>
     <div class="msg" id="delMsg"></div>
   </div>
@@ -490,7 +452,7 @@ button.wide{width:100%}
 
 <div class="scr" id="scr-action-create">
   <div class="backrow">
-    <button type="button" class="backbtn" onclick="go('menu')"><span class="arr">→</span> رجوع</button>
+    <button type="button" class="backbtn" id="backFromCreate"><span class="arr">→</span> رجوع</button>
     <div class="crumb">إنشاء رومات</div>
   </div>
   <div class="card">
@@ -507,14 +469,14 @@ button.wide{width:100%}
         <option value="2">صوت</option>
       </select>
     </div>
-    <button type="button" class="wide" onclick="runCreate()" id="creBtn">إنشاء</button>
+    <button type="button" class="wide" id="creBtn">إنشاء</button>
     <div class="msg" id="creResultMsg"></div>
   </div>
 </div>
 
 <div class="scr" id="scr-action-rename">
   <div class="backrow">
-    <button type="button" class="backbtn" onclick="go('menu')"><span class="arr">→</span> رجوع</button>
+    <button type="button" class="backbtn" id="backFromRename"><span class="arr">→</span> رجوع</button>
     <div class="crumb">إعادة تسمية</div>
   </div>
   <div class="card">
@@ -522,7 +484,7 @@ button.wide{width:100%}
     <label>الاسم الجديد</label>
     <div class="r">
       <input type="text" id="renName" placeholder="اكتب الاسم" autocomplete="off">
-      <button type="button" onclick="runRename()" id="renBtn">تسمية</button>
+      <button type="button" id="renBtn">تسمية</button>
     </div>
     <div class="msg" id="renMsg"></div>
   </div>
@@ -530,7 +492,7 @@ button.wide{width:100%}
 
 <div class="scr" id="scr-action-broadcast">
   <div class="backrow">
-    <button type="button" class="backbtn" onclick="go('menu')"><span class="arr">→</span> رجوع</button>
+    <button type="button" class="backbtn" id="backFromBroadcast"><span class="arr">→</span> رجوع</button>
     <div class="crumb">إرسال نص</div>
   </div>
   <div class="card">
@@ -540,7 +502,7 @@ button.wide{width:100%}
     <label>عدد المرات لكل روم</label>
     <div class="r">
       <input type="number" id="broTimes" placeholder="1-10" min="1" max="10">
-      <button type="button" onclick="runBroadcast()" id="broBtn">إرسال</button>
+      <button type="button" id="broBtn">إرسال</button>
     </div>
     <div class="msg" id="broMsg"></div>
   </div>
@@ -548,7 +510,7 @@ button.wide{width:100%}
 
 <div class="scr" id="scr-progress">
   <div class="backrow">
-    <button type="button" class="backbtn" id="progBackBtn" onclick="progressBackClick()">
+    <button type="button" class="backbtn" id="progBackBtn">
       <span class="arr" id="progBackIcon">⏹</span>
       <span id="progBackLabel">إيقاف</span>
     </button>
@@ -570,617 +532,647 @@ button.wide{width:100%}
 </div>
 
 <script>
-const API = "/api";
-let TK = null;
-let GUILDS = [];
-let G = null;
-let STOP = false;
-let RUNNING = false;
-let CONNECTING = false;
-let startTime = 0;
-let timerId = null;
-const PARALLEL = 8;
-const BATCH_DELAY = 120;
-const MSG_DELAY = 150;
-const REORDER_BATCH = 4;
+(function() {
+  "use strict";
 
-console.log("[NOX] JS loaded");
+  console.log("[NOX v9] script start");
 
-// ===== PWA =====
-let deferredPrompt = null;
+  const API = "/api";
+  let TK = null;
+  let GUILDS = [];
+  let G = null;
+  let STOP = false;
+  let RUNNING = false;
+  let CONNECTING = false;
+  let startTime = 0;
+  let timerId = null;
+  const PARALLEL = 8;
+  const BATCH_DELAY = 120;
+  const MSG_DELAY = 150;
+  const REORDER_BATCH = 4;
 
-window.addEventListener('beforeinstallprompt', e => {
-  e.preventDefault();
-  deferredPrompt = e;
-  const btn = document.getElementById('installBtn');
-  if (btn) btn.style.display = 'inline-flex';
-});
+  // ===== PWA =====
+  let deferredPrompt = null;
 
-window.addEventListener('appinstalled', () => {
-  const btn = document.getElementById('installBtn');
-  if (btn) btn.style.display = 'none';
-});
-
-function installApp() {
-  if (!deferredPrompt) {
-    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
-    const isAndroid = /Android/.test(navigator.userAgent);
-    let msg;
-    if (isIOS) msg = '📲 iPhone: زر المشاركة → "إضافة إلى الشاشة الرئيسية"';
-    else if (isAndroid) msg = '📲 Android: القائمة (⋮) → "تثبيت التطبيق"';
-    else msg = '📲 الكمبيوتر: أيقونة ⊕ في شريط العنوان';
-    alert(msg);
-    return;
-  }
-  deferredPrompt.prompt();
-  deferredPrompt.userChoice.then(({ outcome }) => {
-    deferredPrompt = null;
-    if (outcome === 'accepted') {
-      const btn = document.getElementById('installBtn');
-      if (btn) btn.style.display = 'none';
-    }
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    const btn = document.getElementById("installBtn");
+    if (btn) btn.style.display = "inline-flex";
   });
-}
 
-if (/iPad|iPhone|iPod/.test(navigator.userAgent)) {
-  const btn = document.getElementById('installBtn');
-  if (btn) btn.style.display = 'inline-flex';
-}
-
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
+  window.addEventListener("appinstalled", () => {
+    const btn = document.getElementById("installBtn");
+    if (btn) btn.style.display = "none";
   });
-}
 
-// ===== UI =====
-function go(screen) {
-  if (screen !== "progress") STOP = false;
-  document.querySelectorAll(".scr").forEach(s => s.classList.remove("on"));
-  const el = document.getElementById("scr-" + screen);
-  if (el) el.classList.add("on");
-  window.scrollTo(0, 0);
-}
-
-function log(msg, cls) {
-  const box = document.getElementById("logBox");
-  if (!box) return;
-  const d = document.createElement("div");
-  if (cls) d.className = cls;
-  d.textContent = msg;
-  box.appendChild(d);
-  while (box.children.length > 500) box.removeChild(box.firstChild);
-  box.scrollTop = box.scrollHeight;
-}
-
-function stats(ok, err, rem) {
-  document.getElementById("statOk").textContent = ok;
-  document.getElementById("statErr").textContent = err;
-  document.getElementById("statRem").textContent = rem;
-}
-
-function prog(pct) {
-  document.getElementById("progBar").style.width = pct + "%";
-}
-
-function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
-
-function progressBackClick() {
-  if (RUNNING) {
-    if (!STOP) {
-      STOP = true;
-      log("⏹ جاري الإيقاف...", "er");
-      updateProgBack();
+  function installApp() {
+    if (!deferredPrompt) {
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+      const isAndroid = /Android/.test(navigator.userAgent);
+      let msg;
+      if (isIOS) msg = "iPhone: زر المشاركة → إضافة إلى الشاشة الرئيسية";
+      else if (isAndroid) msg = "Android: القائمة (⋮) → تثبيت التطبيق";
+      else msg = "الكمبيوتر: أيقونة ⊕ في شريط العنوان";
+      alert(msg);
+      return;
     }
-  } else {
-    go("menu");
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(({ outcome }) => {
+      deferredPrompt = null;
+      if (outcome === "accepted") {
+        const btn = document.getElementById("installBtn");
+        if (btn) btn.style.display = "none";
+      }
+    });
   }
-}
 
-function updateProgBack() {
-  const btn = document.getElementById("progBackBtn");
-  const icon = document.getElementById("progBackIcon");
-  const label = document.getElementById("progBackLabel");
-  if (!btn || !icon || !label) return;
-  if (RUNNING) {
-    btn.classList.add("stop-mode");
-    if (STOP) {
-      icon.textContent = "⏳";
-      label.textContent = "جاري الإيقاف...";
-      btn.disabled = true;
+  if (/iPad|iPhone|iPod/.test(navigator.userAgent)) {
+    const btn = document.getElementById("installBtn");
+    if (btn) btn.style.display = "inline-flex";
+  }
+
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {});
+    });
+  }
+
+  // ===== UI helpers =====
+  function go(screen) {
+    if (screen !== "progress") STOP = false;
+    document.querySelectorAll(".scr").forEach(s => s.classList.remove("on"));
+    const el = document.getElementById("scr-" + screen);
+    if (el) el.classList.add("on");
+    window.scrollTo(0, 0);
+  }
+
+  function log(msg, cls) {
+    const box = document.getElementById("logBox");
+    if (!box) return;
+    const d = document.createElement("div");
+    if (cls) d.className = cls;
+    d.textContent = msg;
+    box.appendChild(d);
+    while (box.children.length > 500) box.removeChild(box.firstChild);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function stats(ok, err, rem) {
+    document.getElementById("statOk").textContent = ok;
+    document.getElementById("statErr").textContent = err;
+    document.getElementById("statRem").textContent = rem;
+  }
+
+  function prog(pct) {
+    document.getElementById("progBar").style.width = pct + "%";
+  }
+
+  function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+  function progressBackClick() {
+    if (RUNNING) {
+      if (!STOP) {
+        STOP = true;
+        log("⏹ جاري الإيقاف...", "er");
+        updateProgBack();
+      }
     } else {
-      icon.textContent = "⏹";
-      label.textContent = "إيقاف";
+      go("menu");
+    }
+  }
+
+  function updateProgBack() {
+    const btn = document.getElementById("progBackBtn");
+    const icon = document.getElementById("progBackIcon");
+    const label = document.getElementById("progBackLabel");
+    if (!btn || !icon || !label) return;
+    if (RUNNING) {
+      btn.classList.add("stop-mode");
+      if (STOP) {
+        icon.textContent = "⏳";
+        label.textContent = "جاري الإيقاف...";
+        btn.disabled = true;
+      } else {
+        icon.textContent = "⏹";
+        label.textContent = "إيقاف";
+        btn.disabled = false;
+      }
+    } else {
+      btn.classList.remove("stop-mode");
+      icon.textContent = "→";
+      label.textContent = "رجوع";
       btn.disabled = false;
     }
-  } else {
-    btn.classList.remove("stop-mode");
-    icon.textContent = "→";
-    label.textContent = "رجوع";
-    btn.disabled = false;
   }
-}
 
-function openProgress(title) {
-  RUNNING = true;
-  STOP = false;
-  startTime = Date.now();
-  document.getElementById("progTitle").textContent = title;
-  document.getElementById("crumb-progress").textContent = title;
-  document.getElementById("logBox").innerHTML = "";
-  document.getElementById("progBar").style.width = "0%";
-  document.getElementById("progTime").textContent = "0.0s";
-  stats(0, 0, 0);
-  if (timerId) clearInterval(timerId);
-  timerId = setInterval(() => {
-    const el = document.getElementById("progTime");
-    if (el) el.textContent = ((Date.now() - startTime) / 1000).toFixed(1) + "s";
-  }, 100);
-  updateProgBack();
-  go("progress");
-}
+  function openProgress(title) {
+    RUNNING = true;
+    STOP = false;
+    startTime = Date.now();
+    document.getElementById("progTitle").textContent = title;
+    document.getElementById("crumb-progress").textContent = title;
+    document.getElementById("logBox").innerHTML = "";
+    document.getElementById("progBar").style.width = "0%";
+    document.getElementById("progTime").textContent = "0.0s";
+    stats(0, 0, 0);
+    if (timerId) clearInterval(timerId);
+    timerId = setInterval(() => {
+      const el = document.getElementById("progTime");
+      if (el) el.textContent = ((Date.now() - startTime) / 1000).toFixed(1) + "s";
+    }, 100);
+    updateProgBack();
+    go("progress");
+  }
 
-function finishProgress() {
-  RUNNING = false;
-  STOP = false;
-  if (timerId) { clearInterval(timerId); timerId = null; }
-  updateProgBack();
-}
+  function finishProgress() {
+    RUNNING = false;
+    STOP = false;
+    if (timerId) { clearInterval(timerId); timerId = null; }
+    updateProgBack();
+  }
 
-function stopIfNeeded() {
-  if (STOP) { log("⏹ أُوقف", "er"); return true; }
-  return false;
-}
+  function stopIfNeeded() {
+    if (STOP) { log("⏹ أُوقف", "er"); return true; }
+    return false;
+  }
 
-async function api(method, path, body = null, retries = 4) {
-  const opts = {
-    method,
-    headers: { "Authorization": "Bot " + TK, "Content-Type": "application/json" }
-  };
-  if (body) opts.body = JSON.stringify(body);
+  async function api(method, path, body, retries) {
+    if (retries === undefined) retries = 4;
+    const opts = {
+      method: method,
+      headers: { "Authorization": "Bot " + TK, "Content-Type": "application/json" }
+    };
+    if (body) opts.body = JSON.stringify(body);
 
-  try {
-    const r = await fetch(API + path, opts);
-    if (r.status === 204) return {};
-    if (r.status === 429) {
-      const wait = parseFloat(r.headers.get("Retry-After") || "1");
-      await sleep(wait * 1000 + 50);
-      if (retries > 0) return api(method, path, body, retries - 1);
-      throw new Error("rate limit");
-    }
-    if (!r.ok) {
-      const err = await r.json().catch(() => ({ message: r.statusText }));
-      if (r.status === 403 || r.status === 404) throw new Error(err.message || r.status);
-      if (r.status >= 500 && retries > 0) {
-        await sleep(300);
+    try {
+      const r = await fetch(API + path, opts);
+      if (r.status === 204) return {};
+      if (r.status === 429) {
+        const wait = parseFloat(r.headers.get("Retry-After") || "1");
+        await sleep(wait * 1000 + 50);
+        if (retries > 0) return api(method, path, body, retries - 1);
+        throw new Error("rate limit");
+      }
+      if (!r.ok) {
+        const err = await r.json().catch(() => ({ message: r.statusText }));
+        if (r.status === 403 || r.status === 404) throw new Error(err.message || r.status);
+        if (r.status >= 500 && retries > 0) {
+          await sleep(300);
+          return api(method, path, body, retries - 1);
+        }
+        throw new Error(err.message || r.status);
+      }
+      return r.json();
+    } catch (e) {
+      if (retries > 0 && e && e.message && !e.message.includes("limit")) {
+        await sleep(250);
         return api(method, path, body, retries - 1);
       }
-      throw new Error(err.message || r.status);
+      throw e;
     }
-    return r.json();
-  } catch (e) {
-    if (retries > 0 && e && e.message && !e.message.includes("limit")) {
-      await sleep(250);
-      return api(method, path, body, retries - 1);
-    }
-    throw e;
   }
-}
 
-// ===== CONNECT =====
-async function connect(event) {
-  if (event) event.preventDefault();
-  console.log("[NOX] connect() called");
+  // ===== CONNECT =====
+  async function connect(event) {
+    if (event && event.preventDefault) event.preventDefault();
+    console.log("[NOX v9] connect() called");
+    if (CONNECTING) { console.log("[NOX v9] already connecting"); return; }
 
-  if (CONNECTING) { console.log("[NOX] already connecting"); return; }
+    const el = document.getElementById("tk");
+    const msg = document.getElementById("tokenMsg");
+    const btn = document.getElementById("connectBtn");
 
-  const el = document.getElementById("tk");
-  const msg = document.getElementById("tokenMsg");
-  const btn = document.getElementById("connectBtn");
+    try { el.blur(); } catch (_) {}
 
-  // Dismiss mobile keyboard
-  try { el.blur(); } catch (_) {}
+    btn.disabled = true;
+    btn.innerHTML = 'جاري<span class="spin"></span>';
+    msg.textContent = "جاري الاتصال...";
+    msg.className = "msg";
+    CONNECTING = true;
 
-  // Show immediate visual feedback
-  btn.disabled = true;
-  btn.innerHTML = 'جاري<span class="spin"></span>';
-  msg.textContent = "جاري الاتصال...";
-  msg.className = "msg";
-  CONNECTING = true;
+    const timeoutId = setTimeout(() => {
+      if (CONNECTING) {
+        CONNECTING = false;
+        btn.disabled = false;
+        btn.textContent = "اتصال";
+        msg.textContent = "⏱ المهلة انتهت";
+        msg.className = "msg er";
+      }
+    }, 15000);
 
-  // Timeout guard
-  const timeoutId = setTimeout(() => {
-    if (CONNECTING) {
-      CONNECTING = false;
-      btn.disabled = false;
-      btn.textContent = "اتصال";
-      msg.textContent = "⏱ المهلة انتهت — تحقق من الاتصال";
+    try {
+      let t = (el.value || "").trim();
+      if (!t) {
+        el.focus();
+        await sleep(40);
+        el.blur();
+        await sleep(200);
+        t = (el.value || "").trim();
+      }
+
+      if (!t) {
+        clearTimeout(timeoutId);
+        CONNECTING = false;
+        btn.disabled = false;
+        btn.textContent = "اتصال";
+        msg.textContent = "أدخل التوكن أولاً";
+        msg.className = "msg er";
+        el.focus();
+        return;
+      }
+
+      console.log("[NOX v9] connecting token len=" + t.length);
+      TK = t;
+      const me = await api("GET", "/users/@me");
+      console.log("[NOX v9] connected:", me.username);
+      msg.textContent = "✓ متصل: " + me.username;
+      msg.className = "msg ok";
+      await loadServers();
+      go("servers");
+    } catch (e) {
+      console.error("[NOX v9] connect error:", e);
+      TK = null;
+      const err = e && e.message ? e.message : String(e);
+      msg.textContent = "✗ " + err;
       msg.className = "msg er";
-    }
-  }, 15000);
-
-  try {
-    // Read token (handle autofill)
-    let t = (el.value || "").trim();
-    if (!t) {
-      el.focus();
-      await sleep(40);
-      el.blur();
-      await sleep(200);
-      t = (el.value || "").trim();
-    }
-
-    if (!t) {
+    } finally {
       clearTimeout(timeoutId);
       CONNECTING = false;
       btn.disabled = false;
       btn.textContent = "اتصال";
-      msg.textContent = "أدخل التوكن أولاً";
-      msg.className = "msg er";
-      el.focus();
-      return;
     }
-
-    console.log("[NOX] connecting with token len=" + t.length);
-    TK = t;
-    const me = await api("GET", "/users/@me");
-    console.log("[NOX] connected as", me.username);
-    msg.textContent = "✓ متصل: " + me.username;
-    msg.className = "msg ok";
-    await loadServers();
-    go("servers");
-  } catch (e) {
-    console.error("[NOX] connect error:", e);
-    TK = null;
-    const err = e && e.message ? e.message : String(e);
-    msg.textContent = "✗ " + err;
-    msg.className = "msg er";
-  } finally {
-    clearTimeout(timeoutId);
-    CONNECTING = false;
-    btn.disabled = false;
-    btn.textContent = "اتصال";
   }
-}
 
-async function loadServers() {
-  const list = document.getElementById("serversList");
-  list.innerHTML = '<div class="msg">تحميل...</div>';
-  try {
-    GUILDS = await api("GET", "/users/@me/guilds");
-    if (!GUILDS.length) {
-      list.innerHTML = '<div class="msg">لا سيرفرات</div>';
-      return;
-    }
-    list.innerHTML = GUILDS.map((g, i) => `
-      <div class="item" onclick="pickServer(${i})">
-        <div>
-          <b>${esc(g.name)}${g.owner ? ' <span style="font-size:11px">★</span>' : ''}</b>
-          <small>${esc(g.id)}</small>
-        </div>
-        <span class="arrow">←</span>
-      </div>
-    `).join("");
-  } catch (e) {
-    list.innerHTML = `<div class="msg er">${esc(e.message)}</div>`;
-  }
-}
-
-async function pickServer(i) {
-  G = GUILDS[i];
-  document.getElementById("menuServerName").textContent = G.name;
-  go("menu");
-}
-
-async function fetchChannels() {
-  return await api("GET", `/guilds/${G.id}/channels`);
-}
-
-// ===== REORDER =====
-async function reorderByPrefix(prefix) {
-  try {
-    const chans = await api("GET", `/guilds/${G.id}/channels`);
-    const escaped = prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const pattern = new RegExp("^" + escaped + "-(\\d+)$");
-    const ours = [];
-    for (const c of chans) {
-      const m = c.name.match(pattern);
-      if (m) ours.push({ num: parseInt(m[1]), id: c.id, position: c.position || 0 });
-    }
-    if (ours.length < 2) return;
-    ours.sort((a, b) => a.num - b.num);
-    let inOrder = true;
-    for (let i = 1; i < ours.length; i++) {
-      if (ours[i].position < ours[i-1].position) { inOrder = false; break; }
-    }
-    if (inOrder) { log(`✓ الترتيب صحيح (${ours.length} روم)`, "ok"); return; }
-    log(`إعادة ترتيب ${ours.length} روم...`, "in");
-    const oursIds = new Set(ours.map(o => o.id));
-    const others = chans.filter(c => !oursIds.has(c.id));
-    const base = others.length > 0 ? Math.max(0, ...others.map(c => c.position || 0)) : -1;
-    for (let i = 0; i < ours.length; i += REORDER_BATCH) {
-      if (STOP) return;
-      const batch = ours.slice(i, i + REORDER_BATCH);
-      await Promise.all(batch.map((c, k) =>
-        api("PATCH", `/channels/${c.id}`, { position: base + 1 + i + k }).catch(() => {})
-      ));
-      await sleep(80);
-    }
-    log(`✓ رُتّب ${ours.length} روم`, "ok");
-  } catch (e) {
-    log(`ترتيب: ${e.message}`, "er");
-  }
-}
-
-// ===== DELETE ALL =====
-async function runDelete() {
-  const code = document.getElementById("delCode").value.trim();
-  const msg = document.getElementById("delMsg");
-  if (code !== "1234") { msg.textContent = "اكتب 1234 للتأكيد"; msg.className = "msg er"; return; }
-  msg.textContent = "";
-  openProgress("حذف الكل");
-
-  try {
-    log("جلب الرومات والرتب...", "in");
-    const [chans, roles] = await Promise.all([
-      api("GET", `/guilds/${G.id}/channels`).catch(() => []),
-      api("GET", `/guilds/${G.id}/roles`).catch(() => [])
-    ]);
-    const delRoles = (roles || []).filter(r => r.name !== "@everyone" && !r.managed);
-    const total = chans.length + delRoles.length;
-    if (total === 0) { log("لا شيء للحذف", "er"); return; }
-    log(`رومات: ${chans.length}  |  رتب: ${delRoles.length}`, "in");
-
-    let ok = 0, fail = 0, done = 0;
-    const items = [
-      ...chans.map(c => ({ kind: "ch", id: c.id, name: c.name })),
-      ...delRoles.map(r => ({ kind: "role", id: r.id, name: r.name }))
-    ];
-
-    for (let i = 0; i < items.length; i += PARALLEL) {
-      if (stopIfNeeded()) return;
-      const batch = items.slice(i, i + PARALLEL);
-      const results = await Promise.all(batch.map(async (it) => {
-        if (STOP) return { ok: false, it, err: "stopped" };
-        try {
-          if (it.kind === "ch") await api("DELETE", `/channels/${it.id}`);
-          else await api("DELETE", `/guilds/${G.id}/roles/${it.id}`);
-          return { ok: true, it };
-        } catch (e) {
-          return { ok: false, it, err: e.message };
-        }
-      }));
-      for (const r of results) {
-        if (r.err === "stopped") continue;
-        done++;
-        if (r.ok) { ok++; log(`[-] ${r.it.name}`, "ok"); }
-        else { fail++; log(`[!] ${r.it.name}: ${r.err}`, "er"); }
+  async function loadServers() {
+    const list = document.getElementById("serversList");
+    list.innerHTML = '<div class="msg">تحميل...</div>';
+    try {
+      GUILDS = await api("GET", "/users/@me/guilds");
+      if (!GUILDS.length) {
+        list.innerHTML = '<div class="msg">لا سيرفرات</div>';
+        return;
       }
-      stats(ok, fail, total - done);
-      prog(Math.round(done / total * 100));
-      await sleep(BATCH_DELAY);
+      list.innerHTML = GUILDS.map((g, i) =>
+        '<div class="item" data-i="' + i + '">' +
+          '<div>' +
+            '<b>' + esc(g.name) + (g.owner ? ' <span style="font-size:11px">★</span>' : '') + '</b>' +
+            '<small>' + esc(g.id) + '</small>' +
+          '</div>' +
+          '<span class="arrow">←</span>' +
+        '</div>'
+      ).join("");
+      list.querySelectorAll(".item").forEach(el => {
+        el.addEventListener("click", () => {
+          const i = parseInt(el.dataset.i, 10);
+          pickServer(i);
+        });
+      });
+    } catch (e) {
+      list.innerHTML = '<div class="msg er">' + esc(e.message) + '</div>';
     }
-    log(`✓ اكتمل: ${ok} نجح، ${fail} فشل`, "ok");
-  } catch (e) {
-    log(`✗ ${e.message}`, "er");
-  } finally {
-    finishProgress();
   }
-}
 
-// ===== CREATE =====
-async function runCreate() {
-  const name = document.getElementById("creName").value.trim();
-  const msgText = document.getElementById("creMsg").value.trim();
-  const count = parseInt(document.getElementById("creCount").value);
-  const type = parseInt(document.getElementById("creType").value);
-  const msgBox = document.getElementById("creResultMsg");
+  function pickServer(i) {
+    G = GUILDS[i];
+    document.getElementById("menuServerName").textContent = G.name;
+    go("menu");
+  }
 
-  if (!name) { msgBox.textContent = "اسم القناة مطلوب"; msgBox.className = "msg er"; return; }
-  if (!msgText) { msgBox.textContent = "الرسالة مطلوبة"; msgBox.className = "msg er"; return; }
-  if (!count || count < 1 || count > 300) { msgBox.textContent = "العدد 1-300"; msgBox.className = "msg er"; return; }
-  msgBox.textContent = "";
+  async function fetchChannels() {
+    return await api("GET", "/guilds/" + G.id + "/channels");
+  }
 
-  openProgress("إنشاء رومات");
-  log(`إنشاء ${count} روم — ${name}-N`, "in");
-
-  try {
-    let ok = 0, fail = 0, done = 0;
-
-    for (let i = 0; i < count; i += PARALLEL) {
-      if (stopIfNeeded()) return;
-      const ids = [];
-      for (let j = i; j < Math.min(i + PARALLEL, count); j++) ids.push(j + 1);
-      const results = await Promise.all(ids.map(async (num) => {
-        if (STOP) return { ok: false, num, err: "stopped" };
-        const cname = `${name}-${num}`;
-        try {
-          const ch = await api("POST", `/guilds/${G.id}/channels`, { name: cname, type });
-          return { ok: true, num, cname, ch };
-        } catch (e) {
-          return { ok: false, num, cname, err: e.message };
-        }
-      }));
-      for (const r of results) {
-        if (r.err === "stopped") continue;
-        done++;
-        if (r.ok) {
-          ok++;
-          log(`[+] ${r.cname}`, "ok");
-          if (type === 0 && r.ch && r.ch.id) {
-            api("POST", `/channels/${r.ch.id}/messages`, { content: msgText }).catch(() => {});
-          }
-        } else {
-          fail++;
-          log(`[!] ${r.cname}: ${r.err}`, "er");
-        }
+  // ===== REORDER =====
+  async function reorderByPrefix(prefix) {
+    try {
+      const chans = await api("GET", "/guilds/" + G.id + "/channels");
+      const escaped = prefix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const pattern = new RegExp("^" + escaped + "-(\\d+)$");
+      const ours = [];
+      for (const c of chans) {
+        const m = c.name.match(pattern);
+        if (m) ours.push({ num: parseInt(m[1], 10), id: c.id, position: c.position || 0 });
       }
-      stats(ok, fail, count - done);
-      prog(Math.round(done / count * 100));
-      await sleep(BATCH_DELAY);
-    }
-    log(`✓ اكتمل: ${ok} نجح، ${fail} فشل`, "ok");
-
-    if (ok > 0 && !STOP) {
-      await sleep(400);
-      await reorderByPrefix(name);
-    }
-  } catch (e) {
-    log(`✗ ${e.message}`, "er");
-  } finally {
-    finishProgress();
-  }
-}
-
-// ===== RENAME =====
-async function runRename() {
-  const name = document.getElementById("renName").value.trim();
-  const msgBox = document.getElementById("renMsg");
-  if (!name) { msgBox.textContent = "الاسم مطلوب"; msgBox.className = "msg er"; return; }
-  msgBox.textContent = "";
-
-  openProgress("إعادة تسمية");
-  try {
-    const chans = await fetchChannels();
-    if (!chans.length) { log("لا رومات", "er"); return; }
-    log(`تسمية ${chans.length} روم إلى ${name}-N`, "in");
-
-    let ok = 0, fail = 0, done = 0;
-    const total = chans.length;
-
-    for (let i = 0; i < chans.length; i += PARALLEL) {
-      if (stopIfNeeded()) return;
-      const batch = chans.slice(i, i + PARALLEL);
-      const results = await Promise.all(batch.map(async (c, k) => {
-        if (STOP) return { ok: false, c, err: "stopped" };
-        const idx = i + k + 1;
-        const newName = `${name}-${idx}`;
-        try {
-          const payload = { name: newName };
-          if (c.type === 0) payload.topic = "by nox";
-          await api("PATCH", `/channels/${c.id}`, payload);
-          return { ok: true, c, newName };
-        } catch (e) {
-          return { ok: false, c, newName, err: e.message };
-        }
-      }));
-      for (const r of results) {
-        if (r.err === "stopped") continue;
-        done++;
-        if (r.ok) { ok++; log(`[~] ${r.c.name} → ${r.newName}`, "ok"); }
-        else { fail++; log(`[!] ${r.c.name}: ${r.err}`, "er"); }
+      if (ours.length < 2) return;
+      ours.sort((a, b) => a.num - b.num);
+      let inOrder = true;
+      for (let i = 1; i < ours.length; i++) {
+        if (ours[i].position < ours[i - 1].position) { inOrder = false; break; }
       }
-      stats(ok, fail, total - done);
-      prog(Math.round(done / total * 100));
-      await sleep(BATCH_DELAY);
+      if (inOrder) { log("✓ الترتيب صحيح (" + ours.length + " روم)", "ok"); return; }
+      log("إعادة ترتيب " + ours.length + " روم...", "in");
+      const oursIds = new Set(ours.map(o => o.id));
+      const others = chans.filter(c => !oursIds.has(c.id));
+      const base = others.length > 0 ? Math.max(0, ...others.map(c => c.position || 0)) : -1;
+      for (let i = 0; i < ours.length; i += REORDER_BATCH) {
+        if (STOP) return;
+        const batch = ours.slice(i, i + REORDER_BATCH);
+        await Promise.all(batch.map((c, k) =>
+          api("PATCH", "/channels/" + c.id, { position: base + 1 + i + k }).catch(() => {})
+        ));
+        await sleep(80);
+      }
+      log("✓ رُتّب " + ours.length + " روم", "ok");
+    } catch (e) {
+      log("ترتيب: " + e.message, "er");
     }
-    log(`✓ اكتمل: ${ok} نجح، ${fail} فشل`, "ok");
-
-    if (ok > 0 && !STOP) {
-      await sleep(400);
-      await reorderByPrefix(name);
-    }
-  } catch (e) {
-    log(`✗ ${e.message}`, "er");
-  } finally {
-    finishProgress();
   }
-}
 
-// ===== BROADCAST =====
-async function runBroadcast() {
-  const text = document.getElementById("broText").value.trim();
-  const times = parseInt(document.getElementById("broTimes").value);
-  const msgBox = document.getElementById("broMsg");
-  if (!text) { msgBox.textContent = "النص مطلوب"; msgBox.className = "msg er"; return; }
-  if (!times || times < 1 || times > 10) { msgBox.textContent = "عدد 1-10"; msgBox.className = "msg er"; return; }
-  msgBox.textContent = "";
-
-  openProgress("إرسال نص");
-  try {
-    const chans = await fetchChannels();
-    const textChans = chans.filter(c => c.type === 0);
-    if (!textChans.length) { log("لا رومات نصية", "er"); return; }
-    const total = textChans.length * times;
-    log(`بث ${times}x إلى ${textChans.length} روم = ${total} رسالة`, "in");
-
-    let ok = 0, fail = 0, done = 0;
-    for (let i = 0; i < textChans.length; i += PARALLEL) {
-      if (stopIfNeeded()) return;
-      const batch = textChans.slice(i, i + PARALLEL);
-      await Promise.all(batch.map(async (c) => {
-        for (let n = 0; n < times; n++) {
-          if (STOP) return;
-          try {
-            await api("POST", `/channels/${c.id}/messages`, { content: text });
-            ok++; done++;
-          } catch (e) { fail++; done++; }
-          stats(ok, fail, total - done);
-          prog(Math.round(done / total * 100));
-          await sleep(MSG_DELAY);
-        }
-        log(`[✓] ${c.name}`, "ok");
-      }));
-      await sleep(BATCH_DELAY);
-    }
-    log(`✓ اكتمل: ${ok} إرسال، ${fail} فشل`, "ok");
-  } catch (e) {
-    log(`✗ ${e.message}`, "er");
-  } finally {
-    finishProgress();
-  }
-}
-
-function esc(s) {
-  if (s == null) return "";
-  return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-}
-
-// ===== Events =====
-document.getElementById("tk").addEventListener("input", () => {
-  const msg = document.getElementById("tokenMsg");
-  if (msg && msg.className.includes("er")) {
+  // ===== DELETE =====
+  async function runDelete() {
+    const code = document.getElementById("delCode").value.trim();
+    const msg = document.getElementById("delMsg");
+    if (code !== "1234") { msg.textContent = "اكتب 1234 للتأكيد"; msg.className = "msg er"; return; }
     msg.textContent = "";
-    msg.className = "msg";
-  }
-});
-document.getElementById("delCode").addEventListener("keypress", e => { if (e.key === "Enter") runDelete(); });
-document.getElementById("renName").addEventListener("keypress", e => { if (e.key === "Enter") runRename(); });
-document.addEventListener("keydown", e => {
-  if (e.key === "Escape") {
-    const cur = document.querySelector(".scr.on");
-    if (cur && cur.id !== "scr-token") {
-      if (cur.id === "scr-progress") progressBackClick();
-      else go("servers");
+    openProgress("حذف الكل");
+
+    try {
+      log("جلب الرومات والرتب...", "in");
+      const results1 = await Promise.all([
+        api("GET", "/guilds/" + G.id + "/channels").catch(() => []),
+        api("GET", "/guilds/" + G.id + "/roles").catch(() => [])
+      ]);
+      const chans = results1[0];
+      const roles = results1[1];
+      const delRoles = (roles || []).filter(r => r.name !== "@everyone" && !r.managed);
+      const total = chans.length + delRoles.length;
+      if (total === 0) { log("لا شيء للحذف", "er"); return; }
+      log("رومات: " + chans.length + "  |  رتب: " + delRoles.length, "in");
+
+      let ok = 0, fail = 0, done = 0;
+      const items = [].concat(
+        chans.map(c => ({ kind: "ch", id: c.id, name: c.name })),
+        delRoles.map(r => ({ kind: "role", id: r.id, name: r.name }))
+      );
+
+      for (let i = 0; i < items.length; i += PARALLEL) {
+        if (stopIfNeeded()) return;
+        const batch = items.slice(i, i + PARALLEL);
+        const results = await Promise.all(batch.map(async (it) => {
+          if (STOP) return { ok: false, it: it, err: "stopped" };
+          try {
+            if (it.kind === "ch") await api("DELETE", "/channels/" + it.id);
+            else await api("DELETE", "/guilds/" + G.id + "/roles/" + it.id);
+            return { ok: true, it: it };
+          } catch (e) {
+            return { ok: false, it: it, err: e.message };
+          }
+        }));
+        for (const r of results) {
+          if (r.err === "stopped") continue;
+          done++;
+          if (r.ok) { ok++; log("[-] " + r.it.name, "ok"); }
+          else { fail++; log("[!] " + r.it.name + ": " + r.err, "er"); }
+        }
+        stats(ok, fail, total - done);
+        prog(Math.round(done / total * 100));
+        await sleep(BATCH_DELAY);
+      }
+      log("✓ اكتمل: " + ok + " نجح، " + fail + " فشل", "ok");
+    } catch (e) {
+      log("✗ " + e.message, "er");
+    } finally {
+      finishProgress();
     }
   }
-});
 
-// Extra fallback — also listen for pointerdown on connect button
-// (in case click event is being swallowed on some mobile browsers)
-document.addEventListener("DOMContentLoaded", () => {
-  const btn = document.getElementById("connectBtn");
-  if (btn) {
-    console.log("[NOX] button found, attaching fallback");
-    let touchHandled = false;
-    btn.addEventListener("touchstart", () => {
-      touchHandled = false;
-    }, { passive: true });
-    btn.addEventListener("touchend", (e) => {
-      // If click doesn't fire within 100ms, trigger manually
-      setTimeout(() => {
-        if (!CONNECTING && !touchHandled) {
-          touchHandled = true;
-          console.log("[NOX] touchend fallback → connect");
-          connect(new Event('submit'));
+  // ===== CREATE =====
+  async function runCreate() {
+    const name = document.getElementById("creName").value.trim();
+    const msgText = document.getElementById("creMsg").value.trim();
+    const count = parseInt(document.getElementById("creCount").value, 10);
+    const type = parseInt(document.getElementById("creType").value, 10);
+    const msgBox = document.getElementById("creResultMsg");
+
+    if (!name) { msgBox.textContent = "اسم القناة مطلوب"; msgBox.className = "msg er"; return; }
+    if (!msgText) { msgBox.textContent = "الرسالة مطلوبة"; msgBox.className = "msg er"; return; }
+    if (!count || count < 1 || count > 300) { msgBox.textContent = "العدد 1-300"; msgBox.className = "msg er"; return; }
+    msgBox.textContent = "";
+
+    openProgress("إنشاء رومات");
+    log("إنشاء " + count + " روم — " + name + "-N", "in");
+
+    try {
+      let ok = 0, fail = 0, done = 0;
+
+      for (let i = 0; i < count; i += PARALLEL) {
+        if (stopIfNeeded()) return;
+        const ids = [];
+        for (let j = i; j < Math.min(i + PARALLEL, count); j++) ids.push(j + 1);
+        const results = await Promise.all(ids.map(async (num) => {
+          if (STOP) return { ok: false, num: num, err: "stopped" };
+          const cname = name + "-" + num;
+          try {
+            const ch = await api("POST", "/guilds/" + G.id + "/channels", { name: cname, type: type });
+            return { ok: true, num: num, cname: cname, ch: ch };
+          } catch (e) {
+            return { ok: false, num: num, cname: cname, err: e.message };
+          }
+        }));
+        for (const r of results) {
+          if (r.err === "stopped") continue;
+          done++;
+          if (r.ok) {
+            ok++;
+            log("[+] " + r.cname, "ok");
+            if (type === 0 && r.ch && r.ch.id) {
+              api("POST", "/channels/" + r.ch.id + "/messages", { content: msgText }).catch(() => {});
+            }
+          } else {
+            fail++;
+            log("[!] " + r.cname + ": " + r.err, "er");
+          }
         }
-      }, 100);
-    }, { passive: true });
-    btn.addEventListener("click", () => {
-      touchHandled = true;
-    });
+        stats(ok, fail, count - done);
+        prog(Math.round(done / count * 100));
+        await sleep(BATCH_DELAY);
+      }
+      log("✓ اكتمل: " + ok + " نجح، " + fail + " فشل", "ok");
+
+      if (ok > 0 && !STOP) {
+        await sleep(400);
+        await reorderByPrefix(name);
+      }
+    } catch (e) {
+      log("✗ " + e.message, "er");
+    } finally {
+      finishProgress();
+    }
   }
-});
+
+  // ===== RENAME =====
+  async function runRename() {
+    const name = document.getElementById("renName").value.trim();
+    const msgBox = document.getElementById("renMsg");
+    if (!name) { msgBox.textContent = "الاسم مطلوب"; msgBox.className = "msg er"; return; }
+    msgBox.textContent = "";
+
+    openProgress("إعادة تسمية");
+    try {
+      const chans = await fetchChannels();
+      if (!chans.length) { log("لا رومات", "er"); return; }
+      log("تسمية " + chans.length + " روم إلى " + name + "-N", "in");
+
+      let ok = 0, fail = 0, done = 0;
+      const total = chans.length;
+
+      for (let i = 0; i < chans.length; i += PARALLEL) {
+        if (stopIfNeeded()) return;
+        const batch = chans.slice(i, i + PARALLEL);
+        const results = await Promise.all(batch.map(async (c, k) => {
+          if (STOP) return { ok: false, c: c, err: "stopped" };
+          const idx = i + k + 1;
+          const newName = name + "-" + idx;
+          try {
+            const payload = { name: newName };
+            if (c.type === 0) payload.topic = "by nox";
+            await api("PATCH", "/channels/" + c.id, payload);
+            return { ok: true, c: c, newName: newName };
+          } catch (e) {
+            return { ok: false, c: c, newName: newName, err: e.message };
+          }
+        }));
+        for (const r of results) {
+          if (r.err === "stopped") continue;
+          done++;
+          if (r.ok) { ok++; log("[~] " + r.c.name + " → " + r.newName, "ok"); }
+          else { fail++; log("[!] " + r.c.name + ": " + r.err, "er"); }
+        }
+        stats(ok, fail, total - done);
+        prog(Math.round(done / total * 100));
+        await sleep(BATCH_DELAY);
+      }
+      log("✓ اكتمل: " + ok + " نجح، " + fail + " فشل", "ok");
+
+      if (ok > 0 && !STOP) {
+        await sleep(400);
+        await reorderByPrefix(name);
+      }
+    } catch (e) {
+      log("✗ " + e.message, "er");
+    } finally {
+      finishProgress();
+    }
+  }
+
+  // ===== BROADCAST =====
+  async function runBroadcast() {
+    const text = document.getElementById("broText").value.trim();
+    const times = parseInt(document.getElementById("broTimes").value, 10);
+    const msgBox = document.getElementById("broMsg");
+    if (!text) { msgBox.textContent = "النص مطلوب"; msgBox.className = "msg er"; return; }
+    if (!times || times < 1 || times > 10) { msgBox.textContent = "عدد 1-10"; msgBox.className = "msg er"; return; }
+    msgBox.textContent = "";
+
+    openProgress("إرسال نص");
+    try {
+      const chans = await fetchChannels();
+      const textChans = chans.filter(c => c.type === 0);
+      if (!textChans.length) { log("لا رومات نصية", "er"); return; }
+      const total = textChans.length * times;
+      log("بث " + times + "x إلى " + textChans.length + " روم = " + total + " رسالة", "in");
+
+      let ok = 0, fail = 0, done = 0;
+      for (let i = 0; i < textChans.length; i += PARALLEL) {
+        if (stopIfNeeded()) return;
+        const batch = textChans.slice(i, i + PARALLEL);
+        await Promise.all(batch.map(async (c) => {
+          for (let n = 0; n < times; n++) {
+            if (STOP) return;
+            try {
+              await api("POST", "/channels/" + c.id + "/messages", { content: text });
+              ok++; done++;
+            } catch (e) { fail++; done++; }
+            stats(ok, fail, total - done);
+            prog(Math.round(done / total * 100));
+            await sleep(MSG_DELAY);
+          }
+          log("[✓] " + c.name, "ok");
+        }));
+        await sleep(BATCH_DELAY);
+      }
+      log("✓ اكتمل: " + ok + " إرسال، " + fail + " فشل", "ok");
+    } catch (e) {
+      log("✗ " + e.message, "er");
+    } finally {
+      finishProgress();
+    }
+  }
+
+  function esc(s) {
+    if (s == null) return "";
+    return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+
+  // ===== ATTACH HANDLERS =====
+  function attach() {
+    console.log("[NOX v9] attaching handlers");
+
+    function bind(id, fn) {
+      const el = document.getElementById(id);
+      if (el) { el.addEventListener("click", fn); console.log("[NOX v9] bound #" + id); }
+      else { console.log("[NOX v9] MISSING #" + id); }
+    }
+
+    bind("connectBtn", connect);
+    bind("backToToken", () => go("token"));
+    bind("refreshServers", loadServers);
+    bind("backToServers", () => go("servers"));
+    bind("btnDelete", () => go("action-delete"));
+    bind("btnCreate", () => go("action-create"));
+    bind("btnRename", () => go("action-rename"));
+    bind("btnBroadcast", () => go("action-broadcast"));
+    bind("backFromDelete", () => go("menu"));
+    bind("backFromCreate", () => go("menu"));
+    bind("backFromRename", () => go("menu"));
+    bind("backFromBroadcast", () => go("menu"));
+    bind("delBtn", runDelete);
+    bind("creBtn", runCreate);
+    bind("renBtn", runRename);
+    bind("broBtn", runBroadcast);
+    bind("progBackBtn", progressBackClick);
+    bind("installBtn", installApp);
+
+    const tk = document.getElementById("tk");
+    if (tk) {
+      tk.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") { e.preventDefault(); connect(); }
+      });
+      tk.addEventListener("input", () => {
+        const msg = document.getElementById("tokenMsg");
+        if (msg && msg.className.indexOf("er") !== -1) {
+          msg.textContent = "";
+          msg.className = "msg";
+        }
+      });
+    }
+    const dc = document.getElementById("delCode");
+    if (dc) dc.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); runDelete(); } });
+    const rn = document.getElementById("renName");
+    if (rn) rn.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); runRename(); } });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        const cur = document.querySelector(".scr.on");
+        if (cur && cur.id !== "scr-token") {
+          if (cur.id === "scr-progress") progressBackClick();
+          else go("servers");
+        }
+      }
+    });
+
+    console.log("[NOX v9] all handlers attached");
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", attach);
+  } else {
+    attach();
+  }
+
+  console.log("[NOX v9] script end");
+})();
 </script>
 </body>
 </html>"""
