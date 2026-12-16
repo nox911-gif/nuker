@@ -982,4 +982,215 @@ async function runDelete() {
       prog(Math.round(done / total * 100));
       await sleep(BATCH_DELAY);
     }
-    log(`✓ اكتمل: ${ok}
+    log(`✓ اكتمل: ${ok} نجح، ${fail} فشل`, "ok");
+  } catch (e) {
+    log(`✗ ${e.message}`, "er");
+  } finally {
+    finishProgress();
+  }
+}
+
+// ===== CREATE =====
+async function runCreate() {
+  const name = document.getElementById("creName").value.trim();
+  const msgText = document.getElementById("creMsg").value.trim();
+  const count = parseInt(document.getElementById("creCount").value);
+  const type = parseInt(document.getElementById("creType").value);
+  const msgBox = document.getElementById("creResultMsg");
+
+  if (!name) { msgBox.textContent = "اسم القناة مطلوب"; msgBox.className = "msg er"; return; }
+  if (!msgText) { msgBox.textContent = "الرسالة مطلوبة"; msgBox.className = "msg er"; return; }
+  if (!count || count < 1 || count > 300) { msgBox.textContent = "العدد 1-300"; msgBox.className = "msg er"; return; }
+  msgBox.textContent = "";
+
+  openProgress("إنشاء رومات");
+  log(`إنشاء ${count} روم — ${name}-N`, "in");
+
+  try {
+    let ok = 0, fail = 0, done = 0;
+
+    for (let i = 0; i < count; i += PARALLEL) {
+      if (stopIfNeeded()) return;
+      const ids = [];
+      for (let j = i; j < Math.min(i + PARALLEL, count); j++) ids.push(j + 1);
+
+      const results = await Promise.all(ids.map(async (num) => {
+        if (STOP) return { ok: false, num, err: "stopped" };
+        const cname = `${name}-${num}`;
+        try {
+          const ch = await api("POST", `/guilds/${G.id}/channels`, { name: cname, type });
+          return { ok: true, num, cname, ch };
+        } catch (e) {
+          return { ok: false, num, cname, err: e.message };
+        }
+      }));
+
+      for (const r of results) {
+        if (r.err === "stopped") continue;
+        done++;
+        if (r.ok) {
+          ok++;
+          log(`[+] ${r.cname}`, "ok");
+          if (type === 0 && r.ch && r.ch.id) {
+            api("POST", `/channels/${r.ch.id}/messages`, { content: msgText }).catch(() => {});
+          }
+        } else {
+          fail++;
+          log(`[!] ${r.cname}: ${r.err}`, "er");
+        }
+      }
+      stats(ok, fail, count - done);
+      prog(Math.round(done / count * 100));
+      await sleep(BATCH_DELAY);
+    }
+    log(`✓ اكتمل: ${ok} نجح، ${fail} فشل`, "ok");
+
+    if (ok > 0 && !STOP) {
+      await sleep(400);
+      await reorderByPrefix(name);
+    }
+  } catch (e) {
+    log(`✗ ${e.message}`, "er");
+  } finally {
+    finishProgress();
+  }
+}
+
+// ===== RENAME =====
+async function runRename() {
+  const name = document.getElementById("renName").value.trim();
+  const msgBox = document.getElementById("renMsg");
+  if (!name) { msgBox.textContent = "الاسم مطلوب"; msgBox.className = "msg er"; return; }
+  msgBox.textContent = "";
+
+  openProgress("إعادة تسمية");
+  try {
+    const chans = await fetchChannels();
+    if (!chans.length) { log("لا رومات", "er"); return; }
+    log(`تسمية ${chans.length} روم إلى ${name}-N`, "in");
+
+    let ok = 0, fail = 0, done = 0;
+    const total = chans.length;
+
+    for (let i = 0; i < chans.length; i += PARALLEL) {
+      if (stopIfNeeded()) return;
+      const batch = chans.slice(i, i + PARALLEL);
+      const results = await Promise.all(batch.map(async (c, k) => {
+        if (STOP) return { ok: false, c, err: "stopped" };
+        const idx = i + k + 1;
+        const newName = `${name}-${idx}`;
+        try {
+          const payload = { name: newName };
+          if (c.type === 0) payload.topic = "by nox";
+          await api("PATCH", `/channels/${c.id}`, payload);
+          return { ok: true, c, newName };
+        } catch (e) {
+          return { ok: false, c, newName, err: e.message };
+        }
+      }));
+      for (const r of results) {
+        if (r.err === "stopped") continue;
+        done++;
+        if (r.ok) { ok++; log(`[~] ${r.c.name} → ${r.newName}`, "ok"); }
+        else { fail++; log(`[!] ${r.c.name}: ${r.err}`, "er"); }
+      }
+      stats(ok, fail, total - done);
+      prog(Math.round(done / total * 100));
+      await sleep(BATCH_DELAY);
+    }
+    log(`✓ اكتمل: ${ok} نجح، ${fail} فشل`, "ok");
+
+    if (ok > 0 && !STOP) {
+      await sleep(400);
+      await reorderByPrefix(name);
+    }
+  } catch (e) {
+    log(`✗ ${e.message}`, "er");
+  } finally {
+    finishProgress();
+  }
+}
+
+// ===== BROADCAST =====
+async function runBroadcast() {
+  const text = document.getElementById("broText").value.trim();
+  const times = parseInt(document.getElementById("broTimes").value);
+  const msgBox = document.getElementById("broMsg");
+  if (!text) { msgBox.textContent = "النص مطلوب"; msgBox.className = "msg er"; return; }
+  if (!times || times < 1 || times > 10) { msgBox.textContent = "عدد 1-10"; msgBox.className = "msg er"; return; }
+  msgBox.textContent = "";
+
+  openProgress("إرسال نص");
+  try {
+    const chans = await fetchChannels();
+    const textChans = chans.filter(c => c.type === 0);
+    if (!textChans.length) { log("لا رومات نصية", "er"); return; }
+    const total = textChans.length * times;
+    log(`بث ${times}x إلى ${textChans.length} روم = ${total} رسالة`, "in");
+
+    let ok = 0, fail = 0, done = 0;
+
+    for (let i = 0; i < textChans.length; i += PARALLEL) {
+      if (stopIfNeeded()) return;
+      const batch = textChans.slice(i, i + PARALLEL);
+      await Promise.all(batch.map(async (c) => {
+        for (let n = 0; n < times; n++) {
+          if (STOP) return;
+          try {
+            await api("POST", `/channels/${c.id}/messages`, { content: text });
+            ok++; done++;
+          } catch (e) {
+            fail++; done++;
+          }
+          stats(ok, fail, total - done);
+          prog(Math.round(done / total * 100));
+          await sleep(MSG_DELAY);
+        }
+        log(`[✓] ${c.name}`, "ok");
+      }));
+      await sleep(BATCH_DELAY);
+    }
+    log(`✓ اكتمل: ${ok} إرسال، ${fail} فشل`, "ok");
+  } catch (e) {
+    log(`✗ ${e.message}`, "er");
+  } finally {
+    finishProgress();
+  }
+}
+
+function esc(s) {
+  if (s == null) return "";
+  return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+// ===== Events =====
+document.getElementById("tk").addEventListener("keypress", e => { if (e.key === "Enter") connect(); });
+document.getElementById("tk").addEventListener("input", () => {
+  const msg = document.getElementById("tokenMsg");
+  if (msg && msg.className.includes("er")) {
+    msg.textContent = "";
+    msg.className = "msg";
+  }
+});
+document.getElementById("delCode").addEventListener("keypress", e => { if (e.key === "Enter") runDelete(); });
+document.getElementById("renName").addEventListener("keypress", e => { if (e.key === "Enter") runRename(); });
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") {
+    const cur = document.querySelector(".scr.on");
+    if (cur && cur.id !== "scr-token") {
+      if (cur.id === "scr-progress") progressBackClick();
+      else go("servers");
+    }
+  }
+});
+</script>
+</body>
+</html>"""
+
+
+@app.route("/")
+def index():
+    return Response(HTML, content_type="text/html; charset=utf-8")
+
+
+application = app
