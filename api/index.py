@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""NOX — Discord tool. Vercel-ready. Red theme + robust connect."""
+"""NOX — Discord tool. Vercel-ready. Red + mobile fix."""
 import json
 import time
 
@@ -17,91 +17,56 @@ app.config["MAX_CONTENT_LENGTH"] = MAX_BODY
 
 
 @app.after_request
-def cors(resp):
+def headers(resp):
     resp.headers["Access-Control-Allow-Origin"] = "*"
     resp.headers["Access-Control-Allow-Headers"] = "Authorization, Content-Type"
     resp.headers["Access-Control-Allow-Methods"] = "GET, POST, PATCH, DELETE, OPTIONS"
+    resp.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
     return resp
 
 
 @app.route("/health")
 def health():
-    return jsonify({"ok": True, "tg": NOX_TG, "version": "7.0"})
+    return jsonify({"ok": True, "tg": NOX_TG, "version": "8.0"})
 
 
-# ==================== PWA ====================
 @app.route("/manifest.json")
 def manifest():
-    data = {
+    return Response(json.dumps({
         "name": "NOX — Discord Tool",
         "short_name": "NOX",
-        "description": "NOX Discord Server Management Tool",
         "start_url": "/",
         "scope": "/",
         "display": "standalone",
-        "orientation": "portrait-primary",
         "background_color": "#06060c",
         "theme_color": "#dc2626",
         "lang": "ar",
         "dir": "rtl",
-        "categories": ["utilities", "productivity"],
         "icons": [
-            {"src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"},
-            {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+            {"src": "/icon.svg", "sizes": "any", "type": "image/svg+xml"},
         ],
-    }
-    return Response(json.dumps(data), content_type="application/manifest+json")
+    }), content_type="application/manifest+json")
 
 
 @app.route("/sw.js")
 def sw():
-    code = """
-self.addEventListener('install', e => self.skipWaiting());
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
-self.addEventListener('fetch', e => {
-  // pass-through, no caching
-});
-"""
-    return Response(code, content_type="application/javascript", headers={
-        "Service-Worker-Allowed": "/",
-        "Cache-Control": "no-cache",
-    })
+    return Response(
+        "self.addEventListener('install',e=>self.skipWaiting());"
+        "self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));",
+        content_type="application/javascript")
 
 
 @app.route("/icon.svg")
 def icon_svg():
-    svg = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-<defs>
-<linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
-<stop offset="0%" stop-color="#fca5a5"/>
-<stop offset="50%" stop-color="#f87171"/>
-<stop offset="100%" stop-color="#dc2626"/>
-</linearGradient>
-<radialGradient id="bg" cx="50%" cy="50%" r="70%">
-<stop offset="0%" stop-color="#2e0a0a"/>
-<stop offset="100%" stop-color="#06060c"/>
-</radialGradient>
-</defs>
-<rect width="512" height="512" rx="112" fill="url(#bg)"/>
-<rect x="16" y="16" width="480" height="480" rx="96" fill="none" stroke="url(#g)" stroke-width="4" opacity="0.3"/>
-<text x="256" y="336" font-family="Arial,Helvetica,sans-serif" font-size="260" font-weight="900" fill="url(#g)" text-anchor="middle">N</text>
-<circle cx="390" cy="150" r="14" fill="#ef4444"/>
-</svg>"""
-    return Response(svg, content_type="image/svg+xml",
-                    headers={"Cache-Control": "public, max-age=86400"})
+    return Response(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">'
+        '<rect width="512" height="512" rx="112" fill="#06060c"/>'
+        '<text x="256" y="336" font-family="Arial" font-size="260" '
+        'font-weight="900" fill="#dc2626" text-anchor="middle">N</text>'
+        '</svg>',
+        content_type="image/svg+xml")
 
 
-@app.route("/icon-512.png")
-def icon_png():
-    import base64
-    png_b64 = (
-        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
-    )
-    return Response(base64.b64decode(png_b64), content_type="image/png",
-                    headers={"Cache-Control": "public, max-age=86400"})
-
-
-# ==================== API proxy ====================
 @app.route("/api/<path:path>", methods=ALLOWED)
 def proxy(path):
     if request.method == "OPTIONS":
@@ -175,8 +140,6 @@ HTML = """<!doctype html>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="NOX">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="application-name" content="NOX">
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" type="image/svg+xml" href="/icon.svg">
 <link rel="apple-touch-icon" href="/icon.svg">
@@ -198,17 +161,15 @@ body{
 }
 .w{max-width:680px;margin:0 auto;width:100%}
 
-/* ===== Header ===== */
 header{text-align:center;padding:12px 0 22px}
-.logo-wrap{position:relative;display:inline-block;margin-bottom:8px}
 .brand{
   font-size:40px;font-weight:900;letter-spacing:12px;
   background:linear-gradient(110deg,#ffffff 0%,#fecaca 30%,#f87171 50%,#ef4444 70%,#dc2626 100%);
   background-size:200% auto;
   -webkit-background-clip:text;background-clip:text;
   color:transparent;-webkit-text-fill-color:transparent;
-  position:relative;padding:0 8px;
   animation:logoShine 4s linear infinite, logoPulse 2.5s ease-in-out infinite;
+  display:inline-block;padding:0 8px;
 }
 @keyframes logoShine{0%{background-position:0% center}100%{background-position:200% center}}
 @keyframes logoPulse{0%,100%{filter:drop-shadow(0 0 20px rgba(220,38,38,.5))}50%{filter:drop-shadow(0 0 38px rgba(248,113,113,.85))}}
@@ -233,22 +194,16 @@ header{text-align:center;padding:12px 0 22px}
   border:1px solid rgba(220,38,38,.35);
   transition:all .2s;font-weight:600;
 }
-.tg a:hover{background:rgba(220,38,38,.25);border-color:#ef4444;box-shadow:0 0 18px rgba(239,68,68,.4);transform:translateY(-1px)}
 
-/* ===== Install ===== */
 .install-btn{
   display:inline-flex;align-items:center;gap:6px;
   background:linear-gradient(135deg,#059669,#10b981);
   color:#fff;border:none;border-radius:100px;
   padding:6px 14px;font:inherit;font-size:11px;font-weight:700;
-  cursor:pointer;min-height:32px;
+  cursor:pointer;min-height:32px;margin-top:10px;
   box-shadow:0 2px 12px rgba(16,185,129,.4);
-  margin-top:10px;transition:all .15s;
 }
-.install-btn:hover{transform:translateY(-1px);box-shadow:0 4px 18px rgba(16,185,129,.55)}
-.install-btn .ic{font-size:13px}
 
-/* ===== Backrow ===== */
 .backrow{
   display:flex;align-items:center;gap:10px;margin-bottom:14px;
   position:sticky;top:0;z-index:10;padding:8px 0;
@@ -261,13 +216,10 @@ header{text-align:center;padding:12px 0 22px}
   font:inherit;font-size:13px;font-weight:700;
   cursor:pointer;min-height:40px;
   display:inline-flex;align-items:center;gap:6px;
-  transition:all .15s;box-shadow:none;
   touch-action:manipulation;
 }
-.backbtn:hover:not(:disabled){background:rgba(220,38,38,.3);border-color:#ef4444}
 .backbtn:disabled{opacity:.5;cursor:not-allowed}
 .backbtn.stop-mode{background:rgba(127,29,29,.3);color:#fca5a5;border-color:rgba(239,68,68,.5)}
-.backbtn.stop-mode:hover:not(:disabled){background:rgba(127,29,29,.5);border-color:#ef4444}
 .backbtn .arr{font-size:15px;font-weight:900}
 .crumb{color:#6b7280;font-size:12px;flex:1;text-align:right}
 .refresh-btn{
@@ -277,9 +229,8 @@ header{text-align:center;padding:12px 0 22px}
   font:inherit;font-size:12px;font-weight:600;
   cursor:pointer;min-height:40px;
   display:inline-flex;align-items:center;gap:6px;
-  box-shadow:none;touch-action:manipulation;
+  touch-action:manipulation;
 }
-.refresh-btn:hover{background:#1e1e28;border-color:#ef4444;color:#f87171}
 .refresh-btn .ico{font-size:14px}
 
 .scr{display:none;animation:fadeIn .18s ease}
@@ -290,7 +241,7 @@ header{text-align:center;padding:12px 0 22px}
   background:#12090a;
   border:1px solid rgba(220,38,38,.2);
   border-radius:14px;padding:18px;margin-bottom:14px;
-  box-shadow:0 6px 28px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.03);
+  box-shadow:0 6px 28px rgba(0,0,0,.5);
 }
 .card .hd{
   color:#fff;font-size:15px;font-weight:700;
@@ -306,7 +257,6 @@ input,select{
   background:#1a0f10;color:#e4e4e7;
   border:1px solid #3a2020;border-radius:10px;
   font:inherit;font-size:14px;margin-bottom:12px;
-  transition:border .15s,box-shadow .15s;
   touch-action:manipulation;
 }
 input:focus,select:focus{outline:none;border-color:#dc2626;box-shadow:0 0 0 3px rgba(220,38,38,.2)}
@@ -317,25 +267,46 @@ button{
   color:#fff;border:none;border-radius:10px;
   font:inherit;font-size:14px;font-weight:700;
   cursor:pointer;min-height:46px;
-  transition:transform .1s,box-shadow .15s,background .15s;
-  box-shadow:0 4px 14px rgba(220,38,38,.35);
   touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent;
+  position:relative;
+  z-index:1;
+  box-shadow:0 4px 14px rgba(220,38,38,.35);
 }
-button:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 8px 24px rgba(220,38,38,.5)}
-button:active:not(:disabled){transform:translateY(0)}
+button:active:not(:disabled){
+  transform:scale(.98);
+  box-shadow:0 2px 8px rgba(220,38,38,.3);
+}
 button:disabled{background:#2a1515;color:#6a3a3a;cursor:not-allowed;box-shadow:none}
 button.red{
   background:linear-gradient(135deg,#3f0a0a,#7f1d1d);
   border:1px solid #ef4444;
   box-shadow:0 4px 16px rgba(220,38,38,.5), 0 0 24px rgba(220,38,38,.3);
 }
-button.red:hover:not(:disabled){
-  background:linear-gradient(135deg,#5f0f0f,#991b1b);
-  box-shadow:0 8px 28px rgba(239,68,68,.7), 0 0 36px rgba(239,68,68,.4);
-}
 button.wide{width:100%}
 
-/* ===== Spinner ===== */
+/* Hover ONLY on devices with real hover */
+@media (hover: hover) and (pointer: fine) {
+  button:hover:not(:disabled){
+    transform:translateY(-1px);
+    box-shadow:0 8px 24px rgba(220,38,38,.5);
+  }
+  button.red:hover:not(:disabled){
+    background:linear-gradient(135deg,#5f0f0f,#991b1b);
+    box-shadow:0 8px 28px rgba(239,68,68,.7), 0 0 36px rgba(239,68,68,.4);
+  }
+  .backbtn:hover:not(:disabled){background:rgba(220,38,38,.3);border-color:#ef4444}
+  .refresh-btn:hover{background:#1e1e28;border-color:#ef4444;color:#f87171}
+  .tg a:hover{background:rgba(220,38,38,.25);border-color:#ef4444;box-shadow:0 0 18px rgba(239,68,68,.4);transform:translateY(-1px)}
+  .install-btn:hover{transform:translateY(-1px)}
+  .item:hover{border-color:rgba(220,38,38,.5);background:#1a1a26;transform:translateX(-2px)}
+  .item:hover .arrow{color:#ef4444}
+  .menu-btn:hover{background:#1a1a26;border-color:#dc2626;transform:translateX(-3px);box-shadow:0 4px 16px rgba(220,38,38,.2)}
+  .menu-btn:hover .arrow{color:#ef4444;transform:translateX(-4px)}
+  .menu-btn.danger:hover{border-color:#ef4444;background:rgba(239,68,68,.08);box-shadow:0 4px 16px rgba(239,68,68,.25)}
+  .menu-btn.danger:hover .arrow{color:#ef4444}
+}
+
 .spin{
   display:inline-block;
   width:14px;height:14px;
@@ -348,8 +319,7 @@ button.wide{width:100%}
 }
 @keyframes spin{to{transform:rotate(360deg)}}
 
-/* ===== Connect btn ===== */
-#connectBtn{min-width:110px;position:relative}
+#connectBtn{min-width:110px;position:relative;z-index:2}
 
 .r{display:flex;gap:8px;align-items:stretch;margin-bottom:10px}
 .r input,.r select{margin:0;flex:1;min-width:0}
@@ -359,14 +329,12 @@ button.wide{width:100%}
   background:#16161f;padding:14px 16px;border-radius:10px;
   margin-bottom:8px;cursor:pointer;border:1px solid transparent;
   display:flex;justify-content:space-between;align-items:center;gap:12px;
-  transition:all .15s;min-height:56px;
+  transition:border-color .15s,background .15s;min-height:56px;
   touch-action:manipulation;
 }
-.item:hover{border-color:rgba(220,38,38,.5);background:#1a1a26;transform:translateX(-2px)}
 .item b{color:#fff;font-size:14px;font-weight:600;word-break:break-word;display:block}
 .item small{color:#52525b;font-size:11px;font-family:monospace;direction:ltr;display:block;margin-top:2px}
-.item .arrow{color:#52525b;font-size:18px;transition:all .15s;flex-shrink:0}
-.item:hover .arrow{color:#ef4444}
+.item .arrow{color:#52525b;font-size:18px;flex-shrink:0}
 .item b span{color:#ef4444}
 
 .menu-btn{
@@ -376,28 +344,24 @@ button.wide{width:100%}
   font:inherit;font-size:15px;font-weight:600;
   cursor:pointer;text-align:right;
   display:flex;justify-content:space-between;align-items:center;gap:12px;
-  box-shadow:none;min-height:62px;transition:all .15s;
+  box-shadow:none;min-height:62px;transition:background .15s,border-color .15s;
   touch-action:manipulation;
 }
-.menu-btn:hover{background:#1a1a26;border-color:#dc2626;transform:translateX(-3px);box-shadow:0 4px 16px rgba(220,38,38,.2)}
 .menu-btn .lbl{display:flex;align-items:center;gap:12px}
 .menu-btn .ico{font-size:22px;width:28px;text-align:center}
 .menu-btn .txt{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
 .menu-btn .txt small{color:#6b7280;font-size:11px;font-weight:400}
-.menu-btn .arrow{color:#52525b;font-size:20px;transition:all .15s;flex-shrink:0}
-.menu-btn:hover .arrow{color:#ef4444;transform:translateX(-4px)}
+.menu-btn .arrow{color:#52525b;font-size:20px;flex-shrink:0}
 .menu-btn.danger{border-color:rgba(239,68,68,.35)}
-.menu-btn.danger:hover{border-color:#ef4444;background:rgba(239,68,68,.08);box-shadow:0 4px 16px rgba(239,68,68,.25)}
-.menu-btn.danger:hover .arrow{color:#ef4444}
 
 .p{height:5px;background:#16161f;border-radius:3px;overflow:hidden;margin:14px 0}
 .p i{display:block;height:100%;background:linear-gradient(90deg,#dc2626,#ef4444,#f87171);width:0;transition:width .15s;box-shadow:0 0 12px rgba(239,68,68,.6)}
 .st{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
 .st div{background:#16161f;padding:12px 8px;border-radius:10px;text-align:center;border:1px solid #262a3a}
 .st b{display:block;font-size:20px;font-weight:800;line-height:1.2}
-.st .a b{color:#4ade80;text-shadow:0 0 12px rgba(74,222,128,.4)}
-.st .b b{color:#ef4444;text-shadow:0 0 12px rgba(239,68,68,.4)}
-.st .c b{color:#f59e0b;text-shadow:0 0 12px rgba(245,158,11,.4)}
+.st .a b{color:#4ade80}
+.st .b b{color:#ef4444}
+.st .c b{color:#f59e0b}
 .st small{color:#6b7280;font-size:11px;margin-top:2px;display:block}
 .time{text-align:center;font-size:11px;color:#6b7280;margin-top:8px;font-family:monospace;direction:ltr}
 
@@ -438,22 +402,19 @@ button.wide{width:100%}
 ::-webkit-scrollbar{width:8px;height:8px}
 ::-webkit-scrollbar-track{background:#06060c}
 ::-webkit-scrollbar-thumb{background:#3a1a1a;border-radius:4px}
-::-webkit-scrollbar-thumb:hover{background:#5a2a2a}
 </style>
 </head>
 <body>
 <div class="w">
 
 <header>
-  <div class="logo-wrap">
-    <div class="brand">NOX<span class="logo-dot"></span></div>
-  </div>
+  <div class="brand">NOX<span class="logo-dot"></span></div>
   <div class="logo-line"></div>
   <div class="tg">
     <a href="https://t.me/Grh_shr7" target="_blank">✈ t.me/Grh_shr7</a>
   </div>
   <div>
-    <button class="install-btn" id="installBtn" onclick="installApp()" style="display:none">
+    <button type="button" class="install-btn" id="installBtn" onclick="installApp()" style="display:none">
       <span class="ic">📲</span> تثبيت التطبيق
     </button>
   </div>
@@ -462,11 +423,13 @@ button.wide{width:100%}
 <div class="scr on" id="scr-token">
   <div class="card">
     <div class="hd"><span><span class="ico">🔑</span> التوكن</span></div>
-    <label>Bot Token</label>
-    <div class="r">
-      <input type="password" id="tk" name="password" placeholder="الصق التوكن هنا" autocomplete="current-password" autocapitalize="off" spellcheck="false" inputmode="text">
-      <button type="button" onclick="connect()" id="connectBtn">اتصال</button>
-    </div>
+    <form id="tokenForm" onsubmit="connect(event)" novalidate>
+      <label for="tk">Bot Token</label>
+      <div class="r">
+        <input type="password" id="tk" name="password" placeholder="الصق التوكن هنا" autocomplete="current-password" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+        <button type="submit" id="connectBtn">اتصال</button>
+      </div>
+    </form>
     <div class="msg" id="tokenMsg"></div>
   </div>
 </div>
@@ -621,17 +584,21 @@ const BATCH_DELAY = 120;
 const MSG_DELAY = 150;
 const REORDER_BATCH = 4;
 
+console.log("[NOX] JS loaded");
+
 // ===== PWA =====
 let deferredPrompt = null;
 
 window.addEventListener('beforeinstallprompt', e => {
   e.preventDefault();
   deferredPrompt = e;
-  document.getElementById('installBtn').style.display = 'inline-flex';
+  const btn = document.getElementById('installBtn');
+  if (btn) btn.style.display = 'inline-flex';
 });
 
 window.addEventListener('appinstalled', () => {
-  document.getElementById('installBtn').style.display = 'none';
+  const btn = document.getElementById('installBtn');
+  if (btn) btn.style.display = 'none';
 });
 
 function installApp() {
@@ -639,13 +606,9 @@ function installApp() {
     const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
     const isAndroid = /Android/.test(navigator.userAgent);
     let msg;
-    if (isIOS) {
-      msg = '📲 للتثبيت على iPhone:\n\n1. اضغط زر المشاركة (□↗) في Safari\n2. اختر "إضافة إلى الشاشة الرئيسية"\n3. اضغط "إضافة"';
-    } else if (isAndroid) {
-      msg = '📲 للتثبيت على Android:\n\n1. اضغط القائمة (⋮) في Chrome\n2. اختر "إضافة إلى الشاشة الرئيسية" أو "تثبيت التطبيق"';
-    } else {
-      msg = '📲 للتثبيت على الكمبيوتر:\n\nChrome/Edge: اضغط أيقونة ⊕ في شريط العنوان\nأو: القائمة (⋮) → "تثبيت NOX"';
-    }
+    if (isIOS) msg = '📲 iPhone: زر المشاركة → "إضافة إلى الشاشة الرئيسية"';
+    else if (isAndroid) msg = '📲 Android: القائمة (⋮) → "تثبيت التطبيق"';
+    else msg = '📲 الكمبيوتر: أيقونة ⊕ في شريط العنوان';
     alert(msg);
     return;
   }
@@ -653,13 +616,15 @@ function installApp() {
   deferredPrompt.userChoice.then(({ outcome }) => {
     deferredPrompt = null;
     if (outcome === 'accepted') {
-      document.getElementById('installBtn').style.display = 'none';
+      const btn = document.getElementById('installBtn');
+      if (btn) btn.style.display = 'none';
     }
   });
 }
 
 if (/iPad|iPhone|iPod/.test(navigator.userAgent)) {
-  document.getElementById('installBtn').style.display = 'inline-flex';
+  const btn = document.getElementById('installBtn');
+  if (btn) btn.style.display = 'inline-flex';
 }
 
 if ('serviceWorker' in navigator) {
@@ -763,10 +728,7 @@ function finishProgress() {
 }
 
 function stopIfNeeded() {
-  if (STOP) {
-    log("⏹ أُوقف", "er");
-    return true;
-  }
+  if (STOP) { log("⏹ أُوقف", "er"); return true; }
   return false;
 }
 
@@ -797,7 +759,7 @@ async function api(method, path, body = null, retries = 4) {
     }
     return r.json();
   } catch (e) {
-    if (retries > 0 && e.message && !e.message.includes("limit")) {
+    if (retries > 0 && e && e.message && !e.message.includes("limit")) {
       await sleep(250);
       return api(method, path, body, retries - 1);
     }
@@ -805,53 +767,76 @@ async function api(method, path, body = null, retries = 4) {
   }
 }
 
-// ===== CONNECT (robust) =====
-async function connect() {
-  if (CONNECTING) return;
+// ===== CONNECT =====
+async function connect(event) {
+  if (event) event.preventDefault();
+  console.log("[NOX] connect() called");
+
+  if (CONNECTING) { console.log("[NOX] already connecting"); return; }
 
   const el = document.getElementById("tk");
   const msg = document.getElementById("tokenMsg");
   const btn = document.getElementById("connectBtn");
 
-  // Read token — try multiple ways for autofill
-  let t = (el.value || "").trim();
+  // Dismiss mobile keyboard
+  try { el.blur(); } catch (_) {}
 
-  // If empty, force autofill commit via focus/blur
-  if (!t) {
-    el.focus();
-    await sleep(30);
-    el.blur();
-    await sleep(200);
-    t = (el.value || "").trim();
-  }
-
-  // Still empty — show error
-  if (!t) {
-    msg.textContent = "أدخل التوكن أولاً";
-    msg.className = "msg er";
-    el.focus();
-    return;
-  }
-
-  CONNECTING = true;
+  // Show immediate visual feedback
   btn.disabled = true;
   btn.innerHTML = 'جاري<span class="spin"></span>';
   msg.textContent = "جاري الاتصال...";
   msg.className = "msg";
+  CONNECTING = true;
+
+  // Timeout guard
+  const timeoutId = setTimeout(() => {
+    if (CONNECTING) {
+      CONNECTING = false;
+      btn.disabled = false;
+      btn.textContent = "اتصال";
+      msg.textContent = "⏱ المهلة انتهت — تحقق من الاتصال";
+      msg.className = "msg er";
+    }
+  }, 15000);
 
   try {
+    // Read token (handle autofill)
+    let t = (el.value || "").trim();
+    if (!t) {
+      el.focus();
+      await sleep(40);
+      el.blur();
+      await sleep(200);
+      t = (el.value || "").trim();
+    }
+
+    if (!t) {
+      clearTimeout(timeoutId);
+      CONNECTING = false;
+      btn.disabled = false;
+      btn.textContent = "اتصال";
+      msg.textContent = "أدخل التوكن أولاً";
+      msg.className = "msg er";
+      el.focus();
+      return;
+    }
+
+    console.log("[NOX] connecting with token len=" + t.length);
     TK = t;
     const me = await api("GET", "/users/@me");
+    console.log("[NOX] connected as", me.username);
     msg.textContent = "✓ متصل: " + me.username;
     msg.className = "msg ok";
     await loadServers();
     go("servers");
   } catch (e) {
+    console.error("[NOX] connect error:", e);
     TK = null;
     const err = e && e.message ? e.message : String(e);
     msg.textContent = "✗ " + err;
     msg.className = "msg er";
   } finally {
+    clearTimeout(timeoutId);
     CONNECTING = false;
     btn.disabled = false;
     btn.textContent = "اتصال";
@@ -900,26 +885,19 @@ async function reorderByPrefix(prefix) {
     const ours = [];
     for (const c of chans) {
       const m = c.name.match(pattern);
-      if (m) ours.push({ num: parseInt(m[1]), id: c.id, position: c.position || 0, type: c.type });
+      if (m) ours.push({ num: parseInt(m[1]), id: c.id, position: c.position || 0 });
     }
     if (ours.length < 2) return;
-
     ours.sort((a, b) => a.num - b.num);
-
     let inOrder = true;
     for (let i = 1; i < ours.length; i++) {
       if (ours[i].position < ours[i-1].position) { inOrder = false; break; }
     }
-    if (inOrder) {
-      log(`✓ الترتيب صحيح (${ours.length} روم)`, "ok");
-      return;
-    }
-
+    if (inOrder) { log(`✓ الترتيب صحيح (${ours.length} روم)`, "ok"); return; }
     log(`إعادة ترتيب ${ours.length} روم...`, "in");
     const oursIds = new Set(ours.map(o => o.id));
     const others = chans.filter(c => !oursIds.has(c.id));
     const base = others.length > 0 ? Math.max(0, ...others.map(c => c.position || 0)) : -1;
-
     for (let i = 0; i < ours.length; i += REORDER_BATCH) {
       if (STOP) return;
       const batch = ours.slice(i, i + REORDER_BATCH);
@@ -1013,7 +991,6 @@ async function runCreate() {
       if (stopIfNeeded()) return;
       const ids = [];
       for (let j = i; j < Math.min(i + PARALLEL, count); j++) ids.push(j + 1);
-
       const results = await Promise.all(ids.map(async (num) => {
         if (STOP) return { ok: false, num, err: "stopped" };
         const cname = `${name}-${num}`;
@@ -1024,7 +1001,6 @@ async function runCreate() {
           return { ok: false, num, cname, err: e.message };
         }
       }));
-
       for (const r of results) {
         if (r.err === "stopped") continue;
         done++;
@@ -1129,7 +1105,6 @@ async function runBroadcast() {
     log(`بث ${times}x إلى ${textChans.length} روم = ${total} رسالة`, "in");
 
     let ok = 0, fail = 0, done = 0;
-
     for (let i = 0; i < textChans.length; i += PARALLEL) {
       if (stopIfNeeded()) return;
       const batch = textChans.slice(i, i + PARALLEL);
@@ -1139,9 +1114,7 @@ async function runBroadcast() {
           try {
             await api("POST", `/channels/${c.id}/messages`, { content: text });
             ok++; done++;
-          } catch (e) {
-            fail++; done++;
-          }
+          } catch (e) { fail++; done++; }
           stats(ok, fail, total - done);
           prog(Math.round(done / total * 100));
           await sleep(MSG_DELAY);
@@ -1164,7 +1137,6 @@ function esc(s) {
 }
 
 // ===== Events =====
-document.getElementById("tk").addEventListener("keypress", e => { if (e.key === "Enter") connect(); });
 document.getElementById("tk").addEventListener("input", () => {
   const msg = document.getElementById("tokenMsg");
   if (msg && msg.className.includes("er")) {
@@ -1181,6 +1153,32 @@ document.addEventListener("keydown", e => {
       if (cur.id === "scr-progress") progressBackClick();
       else go("servers");
     }
+  }
+});
+
+// Extra fallback — also listen for pointerdown on connect button
+// (in case click event is being swallowed on some mobile browsers)
+document.addEventListener("DOMContentLoaded", () => {
+  const btn = document.getElementById("connectBtn");
+  if (btn) {
+    console.log("[NOX] button found, attaching fallback");
+    let touchHandled = false;
+    btn.addEventListener("touchstart", () => {
+      touchHandled = false;
+    }, { passive: true });
+    btn.addEventListener("touchend", (e) => {
+      // If click doesn't fire within 100ms, trigger manually
+      setTimeout(() => {
+        if (!CONNECTING && !touchHandled) {
+          touchHandled = true;
+          console.log("[NOX] touchend fallback → connect");
+          connect(new Event('submit'));
+        }
+      }, 100);
+    }, { passive: true });
+    btn.addEventListener("click", () => {
+      touchHandled = true;
+    });
   }
 });
 </script>
