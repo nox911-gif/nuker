@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""NOX — Discord tool. Vercel-ready. ZERO regex."""
+"""NOX — Discord tool. Vercel-ready. No numbers in names."""
 import json
 import time
 
@@ -27,7 +27,7 @@ def headers(resp):
 
 @app.route("/health")
 def health():
-    return jsonify({"ok": True, "tg": NOX_TG, "version": "11.0"})
+    return jsonify({"ok": True, "tg": NOX_TG, "version": "12.0"})
 
 
 @app.route("/manifest.json")
@@ -48,7 +48,6 @@ def manifest():
 
 @app.route("/sw2.js")
 def sw2():
-    """New SW — clears all caches, no caching."""
     code = (
         "self.addEventListener('install',function(e){self.skipWaiting();});"
         "self.addEventListener('activate',function(e){"
@@ -68,7 +67,6 @@ def sw2():
 
 @app.route("/sw.js")
 def sw():
-    """Old SW path — self-destruct."""
     code = (
         "self.addEventListener('install',function(e){self.skipWaiting();});"
         "self.addEventListener('activate',function(e){"
@@ -350,6 +348,7 @@ button.wide{width:100%}
 .msg.ok{color:#4ade80}
 .msg.er{color:#ef4444}
 .h{display:none!important}
+.hint{color:#5a2a2a;font-size:11px;margin-top:-6px;margin-bottom:10px;font-style:italic}
 @media(max-width:700px){
   input,select{font-size:16px}
   #connectBtn{min-width:120px;font-size:15px;padding:12px 20px}
@@ -370,7 +369,7 @@ button.wide{width:100%}
 ::-webkit-scrollbar-thumb{background:#3a1a1a;border-radius:4px}
 </style>
 </head>
-<body data-v="11">
+<body data-v="12">
 <div class="w">
 
 <header>
@@ -422,11 +421,11 @@ button.wide{width:100%}
       <span class="arrow">←</span>
     </button>
     <button type="button" class="menu-btn" id="btnCreate">
-      <span class="lbl"><span class="ico">➕</span><span class="txt"><span>إنشاء رومات</span><small>اسم + رسالة + عدد — ترتيب تلقائي</small></span></span>
+      <span class="lbl"><span class="ico">➕</span><span class="txt"><span>إنشاء رومات</span><small>كلها بنفس الاسم — بدون أرقام</small></span></span>
       <span class="arrow">←</span>
     </button>
     <button type="button" class="menu-btn" id="btnRename">
-      <span class="lbl"><span class="ico">✏️</span><span class="txt"><span>إعادة تسمية الرومات</span><small>كل الرومات بنمط واحد — ترتيب تلقائي</small></span></span>
+      <span class="lbl"><span class="ico">✏️</span><span class="txt"><span>إعادة تسمية الرومات</span><small>كلها بنفس الاسم — بدون أرقام</small></span></span>
       <span class="arrow">←</span>
     </button>
     <button type="button" class="menu-btn" id="btnBroadcast">
@@ -461,6 +460,7 @@ button.wide{width:100%}
     <div class="hd"><span><span class="ico">➕</span> إنشاء رومات</span></div>
     <label>اسم القناة</label>
     <input type="text" id="creName" placeholder="اكتب الاسم" autocomplete="off">
+    <div class="hint">كل الرومات بنفس الاسم — بدون أرقام</div>
     <label>الرسالة في كل روم</label>
     <input type="text" id="creMsg" placeholder="اكتب الرسالة" autocomplete="off">
     <label>العدد</label>
@@ -484,6 +484,7 @@ button.wide{width:100%}
   <div class="card">
     <div class="hd"><span><span class="ico">✏️</span> إعادة تسمية الرومات</span></div>
     <label>الاسم الجديد</label>
+    <div class="hint">كل الرومات بنفس الاسم — بدون أرقام</div>
     <div class="r">
       <input type="text" id="renName" placeholder="اكتب الاسم" autocomplete="off">
       <button type="button" id="renBtn">تسمية</button>
@@ -537,7 +538,7 @@ button.wide{width:100%}
 (function() {
   "use strict";
 
-  console.log("[NOX v11] script start");
+  console.log("[NOX v12] script start");
 
   var API = "/api";
   var TK = null;
@@ -548,62 +549,45 @@ button.wide{width:100%}
   var CONNECTING = false;
   var startTime = 0;
   var timerId = null;
-  var PARALLEL = 8;
-  var BATCH_DELAY = 120;
-  var MSG_DELAY = 150;
-  var REORDER_BATCH = 4;
+  var PARALLEL = 10;
+  var BATCH_DELAY = 90;
+  var MSG_DELAY = 100;
 
-  // ===== SW CLEANUP =====
+  // ===== SW cleanup =====
   if ("serviceWorker" in navigator) {
-    console.log("[NOX v11] SW cleanup starting");
     navigator.serviceWorker.getRegistrations().then(function(regs) {
-      console.log("[NOX v11] SW count:", regs.length);
       for (var i = 0; i < regs.length; i++) {
-        try {
-          console.log("[NOX v11] unregistering SW:", regs[i].scope);
-          regs[i].unregister();
-        } catch (_) {}
+        try { regs[i].unregister(); } catch (_) {}
       }
     }).catch(function() {});
   }
-
   if (typeof caches !== "undefined") {
     caches.keys().then(function(keys) {
-      console.log("[NOX v11] clearing caches:", keys.length);
       for (var i = 0; i < keys.length; i++) {
         caches.delete(keys[i]);
       }
     }).catch(function() {});
   }
-
-  // Register new SW (network-only, no cache)
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", function() {
       setTimeout(function() {
-        navigator.serviceWorker.register("/sw2.js", { scope: "/" }).then(function() {
-          console.log("[NOX v11] sw2 registered");
-        }).catch(function(e) {
-          console.log("[NOX v11] sw2 failed:", e.message);
-        });
+        navigator.serviceWorker.register("/sw2.js", { scope: "/" }).catch(function() {});
       }, 500);
     });
   }
 
   // ===== PWA =====
   var deferredPrompt = null;
-
   window.addEventListener("beforeinstallprompt", function(e) {
     e.preventDefault();
     deferredPrompt = e;
     var btn = document.getElementById("installBtn");
     if (btn) btn.style.display = "inline-flex";
   });
-
   window.addEventListener("appinstalled", function() {
     var btn = document.getElementById("installBtn");
     if (btn) btn.style.display = "none";
   });
-
   function installApp() {
     if (!deferredPrompt) {
       var ua = navigator.userAgent || "";
@@ -625,7 +609,6 @@ button.wide{width:100%}
       }
     });
   }
-
   var ua0 = navigator.userAgent || "";
   var isIOS0 = ua0.indexOf("iPhone") !== -1 || ua0.indexOf("iPad") !== -1 || ua0.indexOf("iPod") !== -1;
   if (isIOS0) {
@@ -633,7 +616,7 @@ button.wide{width:100%}
     if (ib0) ib0.style.display = "inline-flex";
   }
 
-  // ===== UI helpers =====
+  // ===== UI =====
   function go(screen) {
     if (screen !== "progress") STOP = false;
     document.querySelectorAll(".scr").forEach(function(s) { s.classList.remove("on"); });
@@ -734,19 +717,19 @@ button.wide{width:100%}
     return false;
   }
 
-  // ===== ESC (NO REGEX - manual loop) =====
+  // ===== esc (no regex) =====
   function esc(s) {
     if (s == null) return "";
     var str = String(s);
     var out = "";
     for (var i = 0; i < str.length; i++) {
       var c = str.charAt(i);
-      if (c === "&") out = out + "&amp;";
-      else if (c === "<") out = out + "&lt;";
-      else if (c === ">") out = out + "&gt;";
-      else if (c === String.fromCharCode(34)) out = out + "&quot;";
-      else if (c === String.fromCharCode(39)) out = out + "&#39;";
-      else out = out + c;
+      if (c === "&") out += "&amp;";
+      else if (c === "<") out += "&lt;";
+      else if (c === ">") out += "&gt;";
+      else if (c === String.fromCharCode(34)) out += "&quot;";
+      else if (c === String.fromCharCode(39)) out += "&#39;";
+      else out += c;
     }
     return out;
   }
@@ -765,7 +748,7 @@ button.wide{width:100%}
       if (r.status === 204) return {};
       if (r.status === 429) {
         var wait = parseFloat(r.headers.get("Retry-After") || "1");
-        await sleep(wait * 1000 + 50);
+        await sleep(wait * 1000 + 40);
         if (retries > 0) return api(method, path, body, retries - 1);
         throw new Error("rate limit");
       }
@@ -773,7 +756,7 @@ button.wide{width:100%}
         var err = await r.json().catch(function() { return { message: r.statusText }; });
         if (r.status === 403 || r.status === 404) throw new Error(err.message || r.status);
         if (r.status >= 500 && retries > 0) {
-          await sleep(300);
+          await sleep(250);
           return api(method, path, body, retries - 1);
         }
         throw new Error(err.message || r.status);
@@ -781,7 +764,7 @@ button.wide{width:100%}
       return r.json();
     } catch (e) {
       if (retries > 0 && e && e.message && e.message.indexOf("limit") === -1) {
-        await sleep(250);
+        await sleep(200);
         return api(method, path, body, retries - 1);
       }
       throw e;
@@ -791,7 +774,7 @@ button.wide{width:100%}
   // ===== CONNECT =====
   async function connect(event) {
     if (event && event.preventDefault) event.preventDefault();
-    console.log("[NOX v11] connect() called");
+    console.log("[NOX v12] connect() called");
     if (CONNECTING) return;
 
     var el = document.getElementById("tk");
@@ -836,16 +819,16 @@ button.wide{width:100%}
         return;
       }
 
-      console.log("[NOX v11] connecting token len=" + t.length);
+      console.log("[NOX v12] connecting token len=" + t.length);
       TK = t;
       var me = await api("GET", "/users/@me");
-      console.log("[NOX v11] connected:", me.username);
+      console.log("[NOX v12] connected:", me.username);
       msg.textContent = "متصل: " + me.username;
       msg.className = "msg ok";
       await loadServers();
       go("servers");
     } catch (e) {
-      console.error("[NOX v11] connect error:", e);
+      console.error("[NOX v12] connect error:", e);
       TK = null;
       var err = e && e.message ? e.message : String(e);
       msg.textContent = "خطأ: " + err;
@@ -896,61 +879,6 @@ button.wide{width:100%}
 
   async function fetchChannels() {
     return await api("GET", "/guilds/" + G.id + "/channels");
-  }
-
-  // ===== REORDER (NO REGEX) =====
-  async function reorderByPrefix(prefix) {
-    try {
-      var chans = await api("GET", "/guilds/" + G.id + "/channels");
-      var prefixDash = prefix + "-";
-      var ours = [];
-      for (var i = 0; i < chans.length; i++) {
-        var c = chans[i];
-        if (c.name.indexOf(prefixDash) === 0) {
-          var rest = c.name.slice(prefixDash.length);
-          var isNum = rest.length > 0;
-          for (var j = 0; j < rest.length; j++) {
-            var ch = rest.charCodeAt(j);
-            if (ch < 48 || ch > 57) { isNum = false; break; }
-          }
-          if (isNum) {
-            ours.push({ num: parseInt(rest, 10), id: c.id, position: c.position || 0 });
-          }
-        }
-      }
-      if (ours.length < 2) return;
-      ours.sort(function(a, b) { return a.num - b.num; });
-      var inOrder = true;
-      for (var k = 1; k < ours.length; k++) {
-        if (ours[k].position < ours[k - 1].position) { inOrder = false; break; }
-      }
-      if (inOrder) {
-        log("الترتيب صحيح (" + ours.length + " روم)", "ok");
-        return;
-      }
-      log("إعادة ترتيب " + ours.length + " روم...", "in");
-      var oursIds = {};
-      for (var m = 0; m < ours.length; m++) oursIds[ours[m].id] = true;
-      var others = chans.filter(function(c) { return !oursIds[c.id]; });
-      var base = -1;
-      if (others.length > 0) {
-        base = 0;
-        for (var n = 0; n < others.length; n++) {
-          if ((others[n].position || 0) > base) base = others[n].position || 0;
-        }
-      }
-      for (var p = 0; p < ours.length; p += REORDER_BATCH) {
-        if (STOP) return;
-        var batch = ours.slice(p, p + REORDER_BATCH);
-        await Promise.all(batch.map(function(c, idx) {
-          return api("PATCH", "/channels/" + c.id, { position: base + 1 + p + idx }).catch(function() {});
-        }));
-        await sleep(80);
-      }
-      log("رُتّب " + ours.length + " روم", "ok");
-    } catch (e) {
-      log("ترتيب: " + e.message, "er");
-    }
   }
 
   // ===== DELETE =====
@@ -1016,7 +944,7 @@ button.wide{width:100%}
     }
   }
 
-  // ===== CREATE =====
+  // ===== CREATE (no numbers) =====
   async function runCreate() {
     var name = document.getElementById("creName").value.trim();
     var msgText = document.getElementById("creMsg").value.trim();
@@ -1030,22 +958,20 @@ button.wide{width:100%}
     msgBox.textContent = "";
 
     openProgress("إنشاء رومات");
-    log("إنشاء " + count + " روم — " + name + "-N", "in");
+    log("إنشاء " + count + " روم — الاسم: " + name, "in");
 
     try {
       var ok = 0, fail = 0, done = 0;
       for (var i = 0; i < count; i += PARALLEL) {
         if (stopIfNeeded()) return;
-        var ids = [];
-        for (var j = i; j < Math.min(i + PARALLEL, count); j++) ids.push(j + 1);
-        var results = await Promise.all(ids.map(async function(num) {
-          if (STOP) return { ok: false, num: num, err: "stopped" };
-          var cname = name + "-" + num;
+        var batchCount = Math.min(PARALLEL, count - i);
+        var results = await Promise.all(Array.from({length: batchCount}).map(async function() {
+          if (STOP) return { ok: false, err: "stopped" };
           try {
-            var ch = await api("POST", "/guilds/" + G.id + "/channels", { name: cname, type: type });
-            return { ok: true, num: num, cname: cname, ch: ch };
+            var ch = await api("POST", "/guilds/" + G.id + "/channels", { name: name, type: type });
+            return { ok: true, ch: ch };
           } catch (e) {
-            return { ok: false, num: num, cname: cname, err: e.message };
+            return { ok: false, err: e.message };
           }
         }));
         for (var q = 0; q < results.length; q++) {
@@ -1054,13 +980,13 @@ button.wide{width:100%}
           done++;
           if (r.ok) {
             ok++;
-            log("[+] " + r.cname, "ok");
+            log("[+] " + name, "ok");
             if (type === 0 && r.ch && r.ch.id) {
               api("POST", "/channels/" + r.ch.id + "/messages", { content: msgText }).catch(function() {});
             }
           } else {
             fail++;
-            log("[!] " + r.cname + ": " + r.err, "er");
+            log("[!] " + name + ": " + r.err, "er");
           }
         }
         stats(ok, fail, count - done);
@@ -1068,10 +994,6 @@ button.wide{width:100%}
         await sleep(BATCH_DELAY);
       }
       log("اكتمل: " + ok + " نجح، " + fail + " فشل", "ok");
-      if (ok > 0 && !STOP) {
-        await sleep(400);
-        await reorderByPrefix(name);
-      }
     } catch (e) {
       log("خطأ: " + e.message, "er");
     } finally {
@@ -1079,7 +1001,7 @@ button.wide{width:100%}
     }
   }
 
-  // ===== RENAME =====
+  // ===== RENAME (no numbers) =====
   async function runRename() {
     var name = document.getElementById("renName").value.trim();
     var msgBox = document.getElementById("renMsg");
@@ -1090,7 +1012,7 @@ button.wide{width:100%}
     try {
       var chans = await fetchChannels();
       if (!chans.length) { log("لا رومات", "er"); return; }
-      log("تسمية " + chans.length + " روم إلى " + name + "-N", "in");
+      log("تسمية " + chans.length + " روم إلى: " + name, "in");
 
       var ok = 0, fail = 0, done = 0;
       var total = chans.length;
@@ -1098,24 +1020,22 @@ button.wide{width:100%}
       for (var i = 0; i < chans.length; i += PARALLEL) {
         if (stopIfNeeded()) return;
         var batch = chans.slice(i, i + PARALLEL);
-        var results = await Promise.all(batch.map(async function(c, k) {
+        var results = await Promise.all(batch.map(async function(c) {
           if (STOP) return { ok: false, c: c, err: "stopped" };
-          var idx = i + k + 1;
-          var newName = name + "-" + idx;
           try {
-            var payload = { name: newName };
+            var payload = { name: name };
             if (c.type === 0) payload.topic = "by nox";
             await api("PATCH", "/channels/" + c.id, payload);
-            return { ok: true, c: c, newName: newName };
+            return { ok: true, c: c };
           } catch (e) {
-            return { ok: false, c: c, newName: newName, err: e.message };
+            return { ok: false, c: c, err: e.message };
           }
         }));
         for (var q = 0; q < results.length; q++) {
           var r = results[q];
           if (r.err === "stopped") continue;
           done++;
-          if (r.ok) { ok++; log("[~] " + r.c.name + " -> " + r.newName, "ok"); }
+          if (r.ok) { ok++; log("[~] " + r.c.name + " -> " + name, "ok"); }
           else { fail++; log("[!] " + r.c.name + ": " + r.err, "er"); }
         }
         stats(ok, fail, total - done);
@@ -1123,10 +1043,6 @@ button.wide{width:100%}
         await sleep(BATCH_DELAY);
       }
       log("اكتمل: " + ok + " نجح، " + fail + " فشل", "ok");
-      if (ok > 0 && !STOP) {
-        await sleep(400);
-        await reorderByPrefix(name);
-      }
     } catch (e) {
       log("خطأ: " + e.message, "er");
     } finally {
@@ -1180,12 +1096,12 @@ button.wide{width:100%}
 
   // ===== ATTACH =====
   function attach() {
-    console.log("[NOX v11] attaching handlers");
+    console.log("[NOX v12] attaching handlers");
 
     function bind(id, fn) {
       var el = document.getElementById(id);
       if (el) { el.addEventListener("click", fn); }
-      else { console.log("[NOX v11] MISSING #" + id); }
+      else { console.log("[NOX v12] MISSING #" + id); }
     }
 
     bind("connectBtn", connect);
@@ -1235,7 +1151,7 @@ button.wide{width:100%}
       }
     });
 
-    console.log("[NOX v11] all handlers attached");
+    console.log("[NOX v12] all handlers attached");
   }
 
   if (document.readyState === "loading") {
@@ -1244,7 +1160,7 @@ button.wide{width:100%}
     attach();
   }
 
-  console.log("[NOX v11] script end");
+  console.log("[NOX v12] script end");
 })();
 </script>
 </body>
